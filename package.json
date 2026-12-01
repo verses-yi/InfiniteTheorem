@@ -12,7 +12,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:browser": "node tools/browser-check.mjs",
-    "checkpoints": "node tools/checkpoints.ts"
+    "checkpoints": "node tools/checkpoints.ts",
+    "test:production": "node tools/production-check.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-vue": "^6.1.0",

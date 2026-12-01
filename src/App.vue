@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed, ref} from 'vue';
+import {computed, defineAsyncComponent, ref} from 'vue';
 import {amount, derived, preview, unlocked, upgradeUnlocked} from '../engine/game.ts';
 import {fragments, knowledge, laws, names, opening, upgradeIds, variables} from '../engine/content.ts';
 import {createController} from './controller.ts';
@@ -9,13 +9,13 @@ import {lessons, theoremEffects, upgradeEffects} from './copy.ts';
 
 const game = createController();
 const checkpoints = import.meta.env.DEV ? import('./checkpoints.json').then(module => module.default) : Promise.resolve({});
-const checkpoint = ref('');
+const DeveloperPanel = import.meta.env.DEV ? defineAsyncComponent(() => import('./DeveloperPanel.vue')) : null;
 const checkpointNames = ref<string[]>([]);
 if (game.developer) void checkpoints.then(entries => checkpointNames.value = Object.keys(entries));
-async function loadCheckpoint() {
+async function loadCheckpoint(name: string) {
   const entries = await checkpoints as Record<string,string>;
-  if (!entries[checkpoint.value]) return;
-  game.loadCheckpoint(entries[checkpoint.value]);
+  if (!entries[name]) return;
+  game.loadCheckpoint(entries[name]);
   completionDismissed.value = false;
   panel.value = 'game';
 }
@@ -116,22 +116,7 @@ function reset() {
         <ul><li v-for="i in [...state.knowledge]" :key="i"><strong>{{ knowledge[i] }}</strong><p>{{ lessons[i] }}</p></li></ul>
         <p>Offline production uses your saved expression and credits up to 24 hours per absence.</p>
       </section>
-      <section v-else-if="panel==='developer'" class="card">
-        <h1>Developer tools</h1>
-        <label>Game speed <select v-model.number="speed"><option v-for="n in [1,5,10,100]" :key="n" :value="n">×{{ n }}</option></select></label>
-        <div class="actions">
-          <button @click="game.grant">Add 1,000 spendable Units</button>
-          <button @click="game.advanceTest(60_000)">Generate 1 minute through engine</button>
-          <button @click="game.advanceTest(86_400_000)">Simulate 24 hours</button>
-          <button @click="download(game.exportSave(),'infinite-theorem-playtest.json')">Export state and event log</button>
-          <button @click="reset">Reset developer save</button>
-        </div>
-        <label>Progression checkpoint <select v-model="checkpoint"><option value="">Select a checkpoint</option><option v-for="name in checkpointNames" :key="name">{{ name }}</option></select></label>
-        <button :disabled="!checkpoint" @click="loadCheckpoint">Load checkpoint</button>
-        <h2>Engine state</h2>
-        <pre>{{ JSON.stringify({...production, quantized:String(production.quantized)}, null, 2) }}</pre>
-        <details><summary>Save data and recent engine events</summary><pre>{{ game.exportSave() }}</pre></details>
-      </section>
+      <component v-else-if="developer && panel==='developer'" :is="DeveloperPanel" :game="game" :production="production" :checkpoint-names="checkpointNames" @load="loadCheckpoint" @reset="reset" @export="download" />
       <template v-else>
         <section v-if="offline" class="card summary" role="status">
           <h2>While you were away</h2>

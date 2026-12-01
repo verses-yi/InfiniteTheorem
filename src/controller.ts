@@ -161,7 +161,7 @@ export function createController() {
       else buyOne++;
       return true;
     }),
-    grant: () => {if (developer) act(() => {state.value.balance += amount(1000); state.value.revision++; return true;});},
+    ...(import.meta.env.DEV ? { grant: () => {if (developer) act(() => {state.value.balance += amount(1000); state.value.revision++; return true;});},
     loadCheckpoint: (raw: string) => {
       if (!developer || !ownsSave.value) return;
       load(raw);
@@ -169,6 +169,6 @@ export function createController() {
       offline.value = undefined;
       save();
     },
-    advanceTest: (ms: number) => {if (developer) act(() => {advance(state.value, ms); return true;});},
+    advanceTest: (ms: number) => {if (developer) act(() => {advance(state.value, ms); return true;});}, } : {}),
   };
 }

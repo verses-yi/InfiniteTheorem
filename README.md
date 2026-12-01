@@ -1,6 +1,6 @@
 # Infinite Theorem
 
-The playable Expression prototype uses the approved candidate from [GDD v0.4](Infinite_Theorem_GDD_v0.4.md).
+The playable Expression prototype uses the approved candidate from [GDD v0.4](docs/Infinite_Theorem_GDD_v0.4.md).
 
 Use Node.js 22.18 or newer. From this directory run:
 
@@ -15,6 +15,8 @@ Open the localhost URL printed by Vite. Add `?dev=1` for the isolated Developer 
 - [Developer testing guide](docs/development/Infinite_Theorem_Developer_Testing_Guide.md)
 - [Human playtest checklist](docs/testing/Infinite_Theorem_Expression_Playtest_Checklist.md)
 - [Phase 4 report](docs/design/Infinite_Theorem_Phase_4_Report.md)
+
+- [Cloudflare Pages deployment](docs/development/Cloudflare_Pages.md)
 
 ## Headless engine and simulator
 
