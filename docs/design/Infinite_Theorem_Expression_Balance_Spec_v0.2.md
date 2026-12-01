@@ -1,6 +1,6 @@
 # Expression balance specification v0.2
 
-Candidate awaiting owner review. The complete parameter manifest is the `candidate` configuration in [engine/content.ts](../../engine/content.ts). The [Expression Design](Infinite_Theorem_Expression_Design_v0.2.md) gives every candidate price, condition, and effect. GDD v0.3 remains authoritative.
+Candidate approved for Phase 4 prototyping. The complete parameter manifest is the `candidate` configuration in [engine/content.ts](../../engine/content.ts). The [Expression Design](Infinite_Theorem_Expression_Design_v0.2.md) gives every candidate price, condition, and effect. GDD v0.4 remains authoritative.
 
 ## Calculation and command contract
 

@@ -1,6 +1,23 @@
-# Infinite Theorem headless Expression engine
+# Infinite Theorem
 
-Use Node.js 22.18 or newer. The engine uses TypeScript with native Node type stripping for developer commands. No packages, browser services, or reference game code are required.
+The playable Expression prototype uses the approved candidate from [GDD v0.4](Infinite_Theorem_GDD_v0.4.md).
+
+Use Node.js 22.18 or newer. From this directory run:
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the localhost URL printed by Vite. Add `?dev=1` for the isolated Developer Mode. Run `npm test` for engine and integration tests, `npm run test:browser` for Chrome browser checks and screenshots, and `npm run build` for static output in `dist/`. Use localhost or HTTPS for single-writer browser saves.
+
+- [Player guide](docs/Infinite_Theorem_Prototype_Player_Guide.md)
+- [Developer testing guide](docs/development/Infinite_Theorem_Developer_Testing_Guide.md)
+- [Human playtest checklist](docs/testing/Infinite_Theorem_Expression_Playtest_Checklist.md)
+- [Phase 4 report](docs/design/Infinite_Theorem_Phase_4_Report.md)
+
+## Headless engine and simulator
+
 
 ```sh
 npm test

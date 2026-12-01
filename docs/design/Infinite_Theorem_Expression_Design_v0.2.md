@@ -1,6 +1,6 @@
 # Expression design v0.2
 
-Simulation-supported proposal for owner approval. GDD v0.3 governs confirmed requirements. v0.1 remains the source for unchanged presentation details. This revision covers the first Expression run through its completion preview.
+Simulation-supported design approved for Phase 4 prototyping. GDD v0.4 governs confirmed requirements. v0.1 remains the source for unchanged presentation details. This revision covers the first Expression run through its completion preview.
 
 ## Opening and economy
 
