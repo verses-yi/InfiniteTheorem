@@ -1,0 +1,7 @@
+{
+  "name": "infinite-theorem-engine",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22.18"},
+  "scripts": {"simulate": "node engine/simulate.ts", "test": "node --test engine/engine.test.ts"}
+}
