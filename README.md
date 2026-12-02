@@ -35,6 +35,7 @@ The existing PWA remains in place. Pushing to `main` runs the [GitHub Pages work
 
 ## Playtest references
 
+- [Expression Layer GGD](docs/Infinite_Theorem_Expression_GGD.md)
 - [Player guide](docs/Infinite_Theorem_Player_Guide.md)
 - [Developer testing guide](docs/development/Infinite_Theorem_Developer_Testing_Guide.md)
 - [Playtest checklist](docs/testing/Infinite_Theorem_Expression_Playtest_Checklist.md)
