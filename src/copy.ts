@@ -18,7 +18,7 @@ export const theoremEffects = [
 ];
 export const lessons = [
   'Available Units pay for purchases. Run Units count everything generated in this run. Each variable level raises its effective value.',
-  'Buy Max purchases every level your balance can cover at the current prices. Addition combines the effective values of a and b.',
+  'Each purchase raises one variable by one level. Addition combines the effective values of a and b.',
   'Raising either a or b also raises their product. The interaction coefficient determines how much it contributes.',
   'Theorems and fragments represent knowledge that remains available in your Journal.',
   'The effective value of c and the exponent q determine the factor applied to the full expression.',

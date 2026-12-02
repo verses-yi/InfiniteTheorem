@@ -18,7 +18,7 @@ const view = computed(() => {
   const next = capped ? current : derived({...state,levels:{...state.levels,[id]:level+1}});
   return {level,current,next,capped,
     price: capped ? 0n : price(state,id),
-    one: preview(state,id), max: preview(state,id,'max')};
+    one: preview(state,id)};
 });
 const amount = (n: number) => n.toLocaleString('en-US',{maximumFractionDigits:3});
 </script>
@@ -33,8 +33,7 @@ const amount = (n: number) => n.toLocaleString('en-US',{maximumFractionDigits:3}
     </details>
     <p v-if="view.capped">Maximum level reached.</p>
     <div v-else class="actions purchase-actions">
-      <button :class="{affordable:!!view.one.count}" :disabled="!view.one.count" @click="emit('purchase',id,'one')">Buy 1 · {{ formatUnits(view.price) }} U</button>
-      <button v-if="state.levels.a" :class="{affordable:!!view.max.count}" :disabled="!view.max.count" @click="emit('purchase',id,'max')">Buy Max<span v-if="view.max.count"> · {{ view.max.count }} for {{ formatUnits(view.max.cost) }} U</span></button>
+      <button :class="{affordable:!!view.one.count}" :disabled="!view.one.count" @click="emit('purchase',id,'one')">Buy next level · {{ formatUnits(view.price) }} U</button>
     </div>
   </article>
 </template>

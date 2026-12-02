@@ -11,7 +11,7 @@ export const fragments = [
   ['Convergence', 'They were never separate. You simply could not see the connection.'],
   ['The First Boundary', 'Let go of what you have accumulated. Keep what you have learned. The first Proof awaits.'],
 ];
-export const knowledge = ['Units and variable levels', 'Addition and Buy Max', 'Product interaction', 'Permanent knowledge', 'Powers and effective values', 'Convergence', 'Proof preview'];
+export const knowledge = ['Units and variable levels', 'Adding terms and buying levels', 'Product interaction', 'Permanent knowledge', 'Powers and effective values', 'Convergence', 'Proof preview'];
 export const upgradeIds = ['A01','A02','A03','A04','A05','B01','B02','B03','B04','B05','C01','C02','C03','C04','C05','P01','P02','P03'] as const;
 export type Upgrade = typeof upgradeIds[number];
 export const names = ['Counted Once','Wider Measure','Steady Accumulation','Patient Pricing','Repeated Measure','Shared Scale','Open Interval','Lower Entry','Productive Contact','Balanced Pair','Third Coordinate','Curved Measure','Wider Exponent','Patient Curvature','Convergent Terms','Next Measure','Common Ground','Measured Reserve'];
