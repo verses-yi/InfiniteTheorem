@@ -1,6 +1,6 @@
 # Infinite Theorem
 
-The playable Expression prototype uses the approved candidate from [GDD v0.4](docs/Infinite_Theorem_GDD_v0.4.md).
+The playable browser prototype now implements Expression V2.1 using the shared deterministic engine from `engine/`. The candidate economy is based on the isolated simulation proposal in `docs/design/v2_1/` and remains intended for human playtesting.
 
 Use Node.js 22.18 or newer. From this directory run:
 
@@ -9,27 +9,13 @@ npm ci
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. Add `?dev=1` for the isolated Developer Mode. Run `npm test` for engine and integration tests, `npm run test:browser` for Chrome browser checks and screenshots, and `npm run build` for static output in `dist/`. Use localhost or HTTPS for single-writer browser saves.
+Open the localhost URL printed by Vite. Add `?dev=1` for Developer Mode. Developer Mode has isolated saves, test grants and accelerated engine advancement. Run `npm test` for engine/save checks, `npm run simulate -- regular` (or `first-time`, `optimized`, `semi-idle`, `all`) to simulate the shared engine, and `npm run build` for static output in `dist/`.
+
+The V2.1 schema does not reinterpret earlier V1 progress because its economy and discoveries differ. Export a V1 save before starting a fresh V2.1 run; importing the old save reports that requirement and leaves the stored save untouched. Proof and prestige resets are out of scope.
 
 - [Player guide](docs/Infinite_Theorem_Prototype_Player_Guide.md)
-- [Developer testing guide](docs/development/Infinite_Theorem_Developer_Testing_Guide.md)
-- [Human playtest checklist](docs/testing/Infinite_Theorem_Expression_Playtest_Checklist.md)
+- [V2.1 design proposal](docs/design/v2_1/INFINITE_THEOREM_EXPRESSION_V2_1_DESIGN.md)
+- [V2.1 balance proposal](docs/design/v2_1/INFINITE_THEOREM_EXPRESSION_V2_1_BALANCE.md)
+- [V2.1 mathematical audit](docs/design/v2_1/INFINITE_THEOREM_EXPRESSION_V2_1_MATHEMATICAL_AUDIT.md)
 - [Phase 4 report](docs/design/Infinite_Theorem_Phase_4_Report.md)
-
 - [Cloudflare Pages deployment](docs/development/Cloudflare_Pages.md)
-
-## Headless engine and simulator
-
-
-```sh
-npm test
-npm run simulate -- candidate B
-npm run simulate -- all candidate
-npm run simulate -- all candidate 1
-npm run simulate -- compare
-npm run simulate -- sensitivity
-```
-
-Result JSON is regenerated under `results/`. Each file contains the full parameter configuration, policy and variant, opening and purchase events, discoveries, periodic snapshots, completion summary and wait estimates.
-
-`engine/content.ts` holds the candidate, archived parameter variants, and discovery copy. `engine/game.ts` exposes the state, math and commands. `engine/simulate.ts` adds policies and reporting. See the [candidate balance specification](docs/design/Infinite_Theorem_Expression_Balance_Spec_v0.2.md) for precision and simulator assumptions.
