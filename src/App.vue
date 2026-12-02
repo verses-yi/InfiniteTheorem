@@ -4,6 +4,7 @@ import {amount, derived, preview, unlocked, upgradeUnlocked} from '../engine/gam
 import {fragments, knowledge, laws, names, opening, upgradeIds, variables} from '../engine/content.ts';
 import {createController} from './controller.ts';
 import VariableCard from './VariableCard.vue';
+import ExpressionScreen from './ExpressionScreen.vue';
 import {duration, formatUnits} from './format.ts';
 import {lessons, theoremEffects, upgradeEffects} from './copy.ts';
 
@@ -104,7 +105,6 @@ function reset() {
       <section v-else-if="!started" class="opening">
         <p v-for="line in opening" :key="line">{{ line }}</p>
         <button class="primary" @click="game.begin">Begin Discovery</button>
-        <button class="quiet" @click="game.begin">Skip introduction</button>
       </section>
       <section v-else-if="panel==='journal'" class="card journal">
         <h1>Discovery Journal</h1>
@@ -117,6 +117,9 @@ function reset() {
         <p>Offline production uses your saved expression and credits up to 24 hours per absence.</p>
       </section>
       <component v-else-if="developer && panel==='developer'" :is="DeveloperPanel" :game="game" :production="production" :checkpoint-names="checkpointNames" @load="loadCheckpoint" @reset="reset" @export="download" />
+      <template v-else-if="!state.levels.a && panel==='game'">
+        <ExpressionScreen :state="state" :revision="state.revision" :notation="settings.notation" @observe="game.observe" @purchase="game.purchase" />
+      </template>
       <template v-else>
         <section v-if="offline" class="card summary" role="status">
           <h2>While you were away</h2>
@@ -129,23 +132,9 @@ function reset() {
           <p>{{ fragments[6][1] }}</p>
           <div class="actions"><button @click="panel='journal'">Review Discoveries</button><button @click="completionDismissed=true">Continue Observing</button></div>
         </section>
-        <section class="ledger">
-          <div><span>Available Units</span><strong>{{ fmt(state.balance) }}</strong></div>
-          <div><span>Production per second</span><strong>{{ rate }} <small>U/s</small></strong></div>
-          <button v-if="!state.levels.a" class="primary" :disabled="state.observed >= state.config.manualLimit" @click="game.observe">Observe · +1 Unit</button>
-        </section>
-        <div class="columns" :class="{solo:!state.levels.a}">
+        <ExpressionScreen v-if="panel==='game'" :state="state" :revision="state.revision" :notation="settings.notation" @observe="game.observe" @purchase="game.purchase" />
+        <div v-if="panel==='game' && state.levels.a" class="columns">
           <div class="stack">
-            <section v-if="state.levels.a" class="card expression">
-              <h2>Current expression</h2>
-              <p class="formula">P = {{ formula.base }}<sup>{{ formula.exponent }}</sup><template v-if="formula.multiplier"> × {{ formula.multiplier }}</template></p>
-              <details><summary>Production breakdown</summary><p>{{ available.map(id=>id+' = '+number(production[id])).join(' · ') }}</p><p>{{ production.stage>=3?'κ = '+number(production.k)+' · ':'' }}{{ production.stage>=4?'q = '+number(production.q)+' · ':'' }}Raw {{ number(production.raw) }} U/s · ×{{ number(production.multiplier) }}</p><p>Run {{ fmt(state.run) }} U · Lifetime {{ fmt(state.lifetime) }} U</p></details>
-            </section>
-            <section class="card variables"><h2>Variables</h2>
-              <VariableCard v-for="id in available" :key="id" :id="id" :state="state" :revision="state.revision" @purchase="game.purchase" />
-            </section>
-          </div>
-          <div v-if="state.levels.a" class="stack">
             <section v-if="objective" class="card goal"><h2>{{ objective.title }}</h2><p>{{ objective.detail }}</p></section>
             <section v-if="lastDiscovery" class="card discovery" aria-live="polite"><h2>{{ laws[Number(lastDiscovery.id.slice(-1))-1] }}</h2><p>Theorem discovered · {{ theoremEffects[Number(lastDiscovery.id.slice(-1))-1] }}</p></section>
             <section v-if="state.milestones.has('stream')" class="card upgrades"><h2>Upgrades</h2>
