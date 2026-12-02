@@ -21,13 +21,13 @@
 .currency-knowledge{color:var(--currency-knowledge)!important}
 .currency-algebra{color:var(--color-algebra)!important}
 .purchase-card{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease}
-.purchase-card--affordable:not(.purchase-card--purchased){background:var(--purchase-affordable-bg);border-color:var(--purchase-affordable)}
-.purchase-card--purchased{background:color-mix(in srgb,var(--layer-accent,var(--color-proof)) 13%,#171c2d);border-color:color-mix(in srgb,var(--layer-accent,var(--color-proof)) 72%,#35394b);color:var(--primary)}
+.purchase-card--affordable:not(.purchase-card--purchased){background:color-mix(in srgb,var(--layer-accent,var(--color-proof)) 17%,#171c2d);border-color:color-mix(in srgb,var(--layer-accent,var(--color-proof)) 68%,#35394b)}
+.purchase-card--purchased{background:color-mix(in srgb,var(--layer-accent,var(--color-proof)) 24%,#171c2d);border-color:color-mix(in srgb,var(--layer-accent,var(--color-proof)) 82%,#35394b);color:var(--primary)}
 .purchase-card--purchased strong,.purchase-card--purchased h3{color:var(--layer-accent,var(--color-proof))}
 .purchase-control{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease}
-.buy-button.purchase-control.purchase-control--affordable:not(:disabled){background:var(--purchase-affordable-bg);border-color:var(--purchase-affordable);color:#eafff6}
-.buy-button.purchase-control.purchase-control--affordable:not(:disabled):hover{background:#25443e;border-color:#9ce9ca}
-.buy-button.purchase-control--purchased,.buy-button.purchase-control--purchased:disabled{background:color-mix(in srgb,var(--layer-accent,var(--color-proof)) 17%,#171c2d);border-color:var(--layer-accent,var(--color-proof));color:var(--layer-accent,var(--color-proof));opacity:1}
+.buy-button.purchase-control.purchase-control--affordable:not(:disabled){background:color-mix(in srgb,var(--layer-accent,var(--color-proof)) 28%,#171c2d);border-color:var(--layer-accent,var(--color-proof));color:var(--layer-accent,var(--color-proof))}
+.buy-button.purchase-control.purchase-control--affordable:not(:disabled):hover{background:color-mix(in srgb,var(--layer-accent,var(--color-proof)) 42%,#171c2d);border-color:var(--layer-accent,var(--color-proof));color:#fff}
+.buy-button.purchase-control--purchased,.buy-button.purchase-control--purchased:disabled{background:color-mix(in srgb,var(--layer-accent,var(--color-proof)) 27%,#171c2d);border-color:var(--layer-accent,var(--color-proof));color:var(--layer-accent,var(--color-proof));opacity:1}
 .buy-button.purchase-control--unaffordable:disabled{background:#202536;border-color:var(--purchase-muted);color:#b4b6c2;opacity:1}
 .buy-button.purchase-control--locked:disabled{background:#202332;border-color:#45495a;color:#999eae;opacity:.82}
 .automation-toggle--on{border-color:var(--color-proof);background:color-mix(in srgb,var(--color-proof) 18%,#171c2d);color:var(--color-proof)}

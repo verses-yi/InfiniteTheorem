@@ -67,7 +67,7 @@ function buyPrestige(){if(!window.confirm('Prestige for '+prestigeReward(props.s
  <button class="clicker" aria-label="Generate one Unit" @click="emit('observe')"><span>+1</span><small>UNIT</small></button>
  <p class="click-hint">Tap Space or click to generate 1 Unit</p>
  <nav class="tabs" aria-label="Expression sections"><button v-for="name in ['producers','upgrades'] as const" :key="name" :class="{selected:tab===name}" @click="tab=name">{{name}}</button></nav>
- <section v-if="tab==='producers'" class="cards producers"><button v-if="buyMaxUnlocked" class="buy-button buy-max" @click="emit('buymax')">Buy Max · M</button>
+ <section v-if="tab==='producers'" class="cards producers"><button v-if="buyMaxUnlocked" class="buy-button buy-max purchase-control layer-expression purchase-control--affordable" @click="emit('buymax')">Buy Max · M</button>
   <article v-for="id in producerIds" :key="id" v-show="unlocked(state,id)" class="producer card purchase-card" :class="[layerClass('expression'),{'purchase-card--purchased':producerPurchases(id)>0,'purchase-card--affordable':!producerPurchases(id)&&producerView(id).purchase.count>0}]">
    <small>PRODUCER <span v-if="producerPurchases(id)>0" class="purchase-badge">✓ Purchased</span></small><h3>{{config.producers[id].name}}</h3>
    <p v-if="id==='factor'">Owned · {{num(state.owned.factor-1,0)}} · Factor {{num(state.owned.factor,0)}}×</p><p v-else-if="id==='exponent'">Owned · {{num(state.purchases.exponent,0)}} · Effective Exponent {{num(d.exponent,5)}}</p><p v-else>Owned · {{num(state.owned[id],0)}}</p>
@@ -122,8 +122,8 @@ function buyPrestige(){if(!window.confirm('Prestige for '+prestigeReward(props.s
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
 .producer{display:flex;flex-direction:column;margin:0}
 .producer .buy-button{align-self:flex-start;margin-top:auto}
-.buy-button:not(:disabled){background:#315b45;border-color:#609772;color:#f3fff5}
-.buy-button:not(:disabled):hover{background:#3c7256;border-color:#80b392}
+.buy-button.purchase-control--affordable:not(:disabled){background:color-mix(in srgb,var(--layer-accent,var(--color-expression)) 28%,#171c2d);border-color:var(--layer-accent,var(--color-expression));color:var(--layer-accent,var(--color-expression))}
+.buy-button.purchase-control--affordable:not(:disabled):hover{background:color-mix(in srgb,var(--layer-accent,var(--color-expression)) 42%,#171c2d);border-color:var(--layer-accent,var(--color-expression));color:#fff}
 .purchased-cell{background:linear-gradient(145deg,#39311d,#28263a);border-color:#b99a50;box-shadow:inset 0 0 0 1px #e4ca7830}
 .upgrade-row.purchased-cell{padding-inline:.55rem;border-radius:3px}
 .producer p{margin:.3rem 0}
