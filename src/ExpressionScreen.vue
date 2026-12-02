@@ -15,7 +15,8 @@ const d=computed(()=>derived(s.value));
 const symbolic=computed(()=>expressionParts(s.value));
 const fmt=(v:bigint)=>formatUnits(v,props.notation);
 const num=(v:number,digits=2)=>new Intl.NumberFormat('en-US',{maximumFractionDigits:digits}).format(v);
-const rate=computed(()=>num(d.value.rate,5));
+// Keep gameplay calculations at full precision; round only the headline rate.
+const rate=computed(()=>num(d.value.rate,2));
 const discoveries=computed(()=>unlockedDiscoveries(s.value));
 const producerView=(id:Producer)=>({id,available:unlocked(s.value,id),cost:price(s.value,id),purchase:preview(s.value,id),owned:s.value.owned[id]});
 const producerPurchases=(id:Producer)=>id==='factor'||id==='exponent'?s.value.purchases[id]:s.value.owned[id];
