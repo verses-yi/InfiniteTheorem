@@ -17,8 +17,9 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
-  const path = event.request.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html')
-    ? '/index.html' : url.pathname;
+  const scopePath = new URL('./', self.location).pathname;
+  const path = event.request.mode === 'navigate' && url.pathname === scopePath
+    ? `${scopePath}index.html` : url.pathname;
   if (!assets.includes(path)) return;
   event.respondWith(caches.open(cacheName).then(async cache =>
     (await cache.match(path)) ?? fetch(event.request)));

@@ -4,6 +4,8 @@ import {join,relative} from 'node:path';
 import {defineConfig} from 'vite';
 import vue from '@vitejs/plugin-vue';
 
+const base = process.env.GITHUB_ACTIONS === 'true' ? '/InfiniteTheorem/' : '/';
+
 function listFiles(directory, root = directory) {
   return readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
     const file = join(directory, entry.name);
@@ -14,7 +16,7 @@ function listFiles(directory, root = directory) {
 }
 
 export default defineConfig({
-  base: '/',
+  base,
   build: {target: 'safari17', sourcemap: false},
   plugins: [vue(), {
     name: 'expression-offline-shell',
@@ -34,7 +36,7 @@ export default defineConfig({
       hash.update(worker);
       writeFileSync(join(outputDir, 'sw.js'), worker
         .replace('BUILD_REVISION',hash.digest('hex').slice(0,16))
-        .replace('PRECACHE_URLS',JSON.stringify(assets.map(name => '/' + name))));
+        .replace('PRECACHE_URLS',JSON.stringify(assets.map(name => base + name))));
     },
   }],
 });
