@@ -1,21 +1,30 @@
 # Infinite Theorem
 
-The playable browser prototype now implements Expression V2.1 using the shared deterministic engine from `engine/`. The candidate economy is based on the isolated simulation proposal in `docs/design/v2_1/` and remains intended for human playtesting.
+**Current playable release: v0.01 (Pre-Alpha)**
 
-Use Node.js 22.18 or newer. From this directory run:
+The first playable Expression clicker is ready for local playtesting. Its public game version is configured in `engine/content.ts`; save schema versioning is independent. See [CHANGELOG.md](CHANGELOG.md) for playable updates.
+
+## Run locally
+
+Use Node.js 22.18 or newer from this directory:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. Add `?dev=1` for Developer Mode. Developer Mode has isolated saves, test grants and accelerated engine advancement. Run `npm test` for engine/save checks, `npm run simulate -- regular` (or `first-time`, `optimized`, `semi-idle`, `all`) to simulate the shared engine, and `npm run build` for static output in `dist/`.
+Open the localhost URL printed by Vite, then press **Begin Discovery**. You start at 0 Units. Click **+1 Unit** five times to buy the first Constant. Add `?dev=1` to use the separate Developer save and its test controls.
 
-The V2.1 schema does not reinterpret earlier V1 progress because its economy and discoveries differ. Export a V1 save before starting a fresh V2.1 run; importing the old save reports that requirement and leaves the stored save untouched. Proof and prestige resets are out of scope.
+## Checks
 
-- [Player guide](docs/Infinite_Theorem_Prototype_Player_Guide.md)
-- [V2.1 design proposal](docs/design/v2_1/INFINITE_THEOREM_EXPRESSION_V2_1_DESIGN.md)
-- [V2.1 balance proposal](docs/design/v2_1/INFINITE_THEOREM_EXPRESSION_V2_1_BALANCE.md)
-- [V2.1 mathematical audit](docs/design/v2_1/INFINITE_THEOREM_EXPRESSION_V2_1_MATHEMATICAL_AUDIT.md)
-- [Phase 4 report](docs/design/Infinite_Theorem_Phase_4_Report.md)
-- [Cloudflare Pages deployment](docs/development/Cloudflare_Pages.md)
+```sh
+npm test
+npm run simulate
+npm run build
+```
+
+`npm run simulate` uses the same engine and economy as the game. The first-run simulation is a rough playtest estimate, not a balance guarantee. `npm run test:browser` runs a Playwright smoke flow when its Chromium browser is installed.
+
+Older Expression saves are incompatible with this economy. The app keeps them in a legacy backup slot and starts a clean game without requiring the player to clear browser storage.
+
+The existing PWA and deployment configuration remain in place. Production deployment is intentionally a separate, approval-gated step.

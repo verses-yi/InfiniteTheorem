@@ -1,27 +1,11 @@
 <script setup lang="ts">
 import {ref} from 'vue';
 import type {createController} from './controller.ts';
-import type {derived} from '../engine/game.ts';
-const props = defineProps<{game: ReturnType<typeof createController>; production: ReturnType<typeof derived>; checkpointNames: string[]}>();
-const emit = defineEmits<{reset: []; load: [name:string]; export: [contents:string,filename:string]}>();
-const checkpoint = ref('');
-const speed = props.game.speed;
+import {derived} from '../engine/game.ts';
+const props=defineProps<{game:ReturnType<typeof createController>;production:ReturnType<typeof derived>|null;checkpointNames:string[]}>();
+const emit=defineEmits<{reset:[];export:[contents:string,filename:string]}>();
+const units=ref(1000),quantity=ref(1);const producer=ref<'constant'|'linear'|'quadratic'|'factor'|'exponent'>('constant');
+const discoveries=['linearDiscovery','quadraticDiscovery','distribution','exponentiation'] as const;
+function setUnits(){props.game.grant(units.value);}
 </script>
-<template>
-      <section class="card">
-        <h1>Developer tools</h1>
-        <label>Game speed <select v-model.number="speed"><option v-for="n in [1,5,10,100]" :key="n" :value="n">×{{ n }}</option></select></label>
-        <div class="actions">
-          <button @click="game.grant">Add 1,000 spendable Units</button>
-          <button @click="game.advanceTest(60_000)">Generate 1 minute through engine</button>
-          <button @click="game.advanceTest(86_400_000)">Simulate 24 hours</button>
-          <button @click="emit('export',game.exportSave(),'infinite-theorem-playtest.json')">Export state and event log</button>
-          <button @click="emit('reset')">Reset developer save</button>
-        </div>
-        <label>Progression checkpoint <select v-model="checkpoint"><option value="">Select a checkpoint</option><option v-for="name in checkpointNames" :key="name">{{ name }}</option></select></label>
-        <button :disabled="!checkpoint" @click="emit('load',checkpoint)">Load checkpoint</button>
-        <h2>Engine state</h2>
-        <pre>{{ JSON.stringify({...production, quantized:String(production.quantized)}, null, 2) }}</pre>
-        <details><summary>Save data and recent engine events</summary><pre>{{ game.exportSave() }}</pre></details>
-      </section>
-</template>
+<template><section class="card developer-tools"><h1>Developer tools · isolated save</h1><p>These actions change only the Developer save, never the normal playtest save.</p><label>Game speed <select v-model.number="game.speed"><option v-for="n in [1,5,10,100]" :key="n" :value="n">×{{n}}</option></select></label><div class="actions"><label>Add Units <input v-model.number="units" type="number" min="0"></label><button @click="setUnits">Add specified Units</button><label>Producer <select v-model="producer"><option v-for="id in ['constant','linear','quadratic','factor','exponent']" :key="id" :value="id">{{id}}</option></select></label><label>Quantity <input v-model.number="quantity" type="number" min="0"></label><button @click="game.setOwned(producer,quantity)">Set producer quantity</button><button @click="game.freshTest">Start fresh developer run</button><button @click="game.advanceTest(60_000)">Advance one minute</button><button @click="emit('export',game.exportSave(),'infinite-theorem-developer-save.json')">Export developer state</button><button @click="emit('reset')">Reset developer save</button></div><h2>Discovery test shortcuts</h2><div class="actions"><button v-for="id in discoveries" :key="id" @click="game.setDiscovery(id)">{{id}}</button></div><h2>Production inspection</h2><pre>{{JSON.stringify(derived(game.state.value),null,2)}}</pre><details><summary>Save state</summary><pre>{{game.exportSave()}}</pre></details></section></template>

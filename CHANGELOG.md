@@ -1,0 +1,8 @@
+# Changelog
+
+## v0.01 (Pre-Alpha)
+
+- Replaced Expression progression with the first playable clicker economy.
+- Added manual +1 Unit clicks, passive producers, discoveries, amplification, efficiency, Factor and diminishing Exponent purchases.
+- Added first Proof prestige, V3 save data with legacy save preservation, offline production, and isolated developer tools.
+- Retained the celestial interface styling and PWA shell.

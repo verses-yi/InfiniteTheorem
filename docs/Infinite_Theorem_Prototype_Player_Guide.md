@@ -1,13 +1,11 @@
-# Infinite Theorem prototype player guide
+# Infinite Theorem — v0.01 (Pre-Alpha)
 
-Run `npm ci` and `npm run dev` from the project directory. Open the localhost address printed by Vite. Choose **Begin Discovery** or **Skip introduction**.
+## Start playing
 
-**Observe** gives one Unit per activation and remains available throughout the game. Use five Units to purchase variable a and start automatic production; you can keep observing while production continues. Available Units are what you can spend. Run Units track all Units generated in this run, including those already spent. Lifetime Units track generation across your progress.
+Press **Begin Discovery** to start Expression with 0 Units and 0 Units/sec. The central **+1 Unit** button always adds exactly one Unit. Click five times to buy your first Constant and begin passive production.
 
-**Buy 1** purchases one variable level. **Buy Max** shows the number of levels and their combined price. Upgrades are one-time purchases that change costs, production or a progression requirement.
+Buy producers and upgrades with current spendable Units. The Next Discovery card shows the next available discovery and its current affordability. Discoveries unlock producers but do not grant them for free. The upgrades tab reveals amplification and efficiency upgrades as their producers become available.
 
-Theorems unlock when you meet their requirements. Follow the current objective and open **Discovery Journal** to revisit Theorems, fragments and practical Knowledge. Expand the formula breakdown to see how production is calculated.
+Factor multiplies passive production. Exponent increases toward 2 with diminishing returns. Neither changes manual clicks. After all four discoveries, hold 25,000,000 spendable Units to unlock **Discover Proof**. Confirming it awards one Proof and resets Expression progress.
 
-The game saves locally in this browser and credits up to 24 hours of production while away. **Settings** lets you export a backup, import a save or deliberately reset your progress. Imported files resume from the time of import. Keep an export before clearing browser data.
-
-Expression ends at a discovery milestone. You can review your discoveries and continue buying and producing afterward.
+Settings contain number formatting, import/export, and the clean-game action. Production can continue offline for up to 24 hours; offline time does not click or make purchases. Developer Mode (`?dev=1`) uses an isolated save.
