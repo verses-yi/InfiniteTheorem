@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import {computed, defineAsyncComponent, ref} from 'vue';
-import {amount, derived, preview, unlocked, upgradeUnlocked} from '../engine/game.ts';
-import {fragments, knowledge, laws, names, opening, upgradeIds, variables} from '../engine/content.ts';
+import {amount, derived} from '../engine/game.ts';
+import {fragments, knowledge, laws, opening} from '../engine/content.ts';
 import {createController} from './controller.ts';
 import VariableCard from './VariableCard.vue';
 import ExpressionScreen from './ExpressionScreen.vue';
 import {duration, formatUnits} from './format.ts';
-import {lessons, theoremEffects, upgradeEffects} from './copy.ts';
+import {lessons, theoremEffects} from './copy.ts';
 
 const game = createController();
 const checkpoints = import.meta.env.DEV ? import('./checkpoints.json').then(module => module.default) : Promise.resolve({});
@@ -24,9 +24,6 @@ const {state, settings, ready, recovery, ownsSave, started, status, offline, dev
 const panel = ref<'game'|'journal'|'settings'|'developer'>('game');
 const completionDismissed = ref(false);
 const production = computed(() => derived(state.value));
-const available = computed(() => variables.filter(id => unlocked(state.value, id)));
-const upgrades = computed(() => upgradeIds.filter(id => upgradeUnlocked(state.value, id)));
-const ownedUpgrades = computed(() => upgradeIds.filter(id => state.value.upgrades.has(id)));
 const fmt = (n: bigint) => formatUnits(n, settings.value.notation);
 const exact = (n: bigint) => formatUnits(n);
 const number = (n: number) => n.toLocaleString('en-US', {maximumFractionDigits: 3});
@@ -137,10 +134,6 @@ function reset() {
           <div class="stack">
             <section v-if="objective" class="card goal"><h2>{{ objective.title }}</h2><p>{{ objective.detail }}</p></section>
             <section v-if="lastDiscovery" class="card discovery" aria-live="polite"><h2>{{ laws[Number(lastDiscovery.id.slice(-1))-1] }}</h2><p>Theorem discovered · {{ theoremEffects[Number(lastDiscovery.id.slice(-1))-1] }}</p></section>
-            <section v-if="state.milestones.has('stream')" class="card upgrades"><h2>Upgrades</h2>
-              <div v-for="id in upgrades" :key="id" class="row purchase"><div><strong>{{ names[upgradeIds.indexOf(id)] }}</strong><div class="effect">{{ upgradeEffects[upgradeIds.indexOf(id)] }}</div></div><button :disabled="!preview(state,id).count" @click="game.purchase(id,'one')">Buy · {{ exact(amount(state.config.costs[id])) }} U</button></div>
-              <details v-if="ownedUpgrades.length"><summary>Purchased ({{ ownedUpgrades.length }})</summary><ul><li v-for="id in ownedUpgrades" :key="id">{{ names[upgradeIds.indexOf(id)] }}</li></ul></details>
-            </section>
           </div>
         </div>
       </template>

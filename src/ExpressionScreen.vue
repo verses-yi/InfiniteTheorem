@@ -1,19 +1,48 @@
 <script setup lang="ts">
-import {computed} from 'vue';
-import {amount, derived, preview, unlocked} from '../engine/game.ts';
-import {variables} from '../engine/content.ts';
+import {computed, ref} from 'vue';
+import {amount, derived, preview, unlocked, upgradeUnlocked} from '../engine/game.ts';
+import {laws, names, upgradeIds, variables} from '../engine/content.ts';
 import type {State} from '../engine/game.ts';
+import type {Upgrade} from '../engine/content.ts';
 import VariableCard from './VariableCard.vue';
 import CelestialHeader from './CelestialHeader.vue';
 import {formatUnits} from './format.ts';
+import {upgradeEffects} from './copy.ts';
 
 const props=defineProps<{state:State;revision:number;notation:'compact'|'standard'|'scientific'}>();
-const emit=defineEmits<{purchase:[id:'a'|'b'|'c',mode:'one'|'max'];observe:[]}>();
+const emit=defineEmits<{purchase:[id:'a'|'b'|'c'|Upgrade,mode:'one'|'max'];observe:[]}>();
+const activeTab=ref<'variables'|'upgrades'|'milestones'>('variables');
 const production=computed(()=>{void props.revision;return derived(props.state)});
 const available=computed(()=>variables.filter(id=>unlocked(props.state,id)));
 const firstPurchase=computed(()=>{void props.revision;return preview(props.state,'a')});
 const firstCost=computed(()=>amount(props.state.config.prices.a));
 const formatted=(n:bigint)=>formatUnits(n,props.notation);
+const upgradeCards=computed(()=>{
+  void props.revision;
+  return upgradeIds.map((id,index)=>({
+    id,name:names[index],effect:upgradeEffects[index],owned:props.state.upgrades.has(id),
+    unlocked:upgradeUnlocked(props.state,id),purchase:preview(props.state,id),
+    cost:amount(props.state.config.costs[id]),
+  }));
+});
+const availableUpgrades=computed(()=>upgradeCards.value.filter(item=>item.unlocked));
+const purchasedUpgrades=computed(()=>upgradeCards.value.filter(item=>item.owned));
+const milestoneCards=computed(()=>{
+  const [origin,product,preservation,power,convergence]=props.state.config.gates.map(value=>formatted(amount(value)));
+  const [aNeed,bNeed,cNeed,lastNeed]=props.state.config.required;
+  return [
+  ...laws.map((name,index)=>({id:`law-${index+1}`,name,description:[
+    'Purchase Variable a to begin automatic production.',
+    `Reach Variable a level ${aNeed} and earn ${origin} Run Units.`,
+    `Unlock Variable b, reach level ${bNeed}, and earn ${product} Run Units.`,
+    `Discover The Origin, earn ${preservation} Lifetime Units, and purchase two upgrades.`,
+    `Unlock Variable c, raise b to level ${cNeed}, and earn ${power} Run Units.`,
+    `Reach c level ${lastNeed}, earn ${convergence} Run Units, and purchase Convergent Terms.`,
+  ][index],reached:props.state.milestones.has(`law-${index+1}`)})),
+  {id:'stream',name:'Steady Stream',description:'Keep automatic production running for five seconds.',reached:props.state.milestones.has('stream')},
+  {id:'proof-eligible',name:'First Proof',description:`Earn ${formatted(amount(props.state.config.goal))} Run Units${props.state.config.allLaws?' and discover all six Theorems':''}.`,reached:props.state.milestones.has('proof-eligible')},
+  ];
+});
 const rate=computed(()=>new Intl.NumberFormat('en-US',{notation:props.notation,maximumFractionDigits:2}).format(production.value.rate));
 const formula=computed(()=>{const {stage,k,q,multiplier}=production.value;const sum=`a + b + ${k.toFixed(2)}ab`;const base=stage===1?'a':stage===2?'a + b':stage===3?sum:`(${sum})c`;return {base,exponent:stage>=4?q.toFixed(2):'',multiplier:multiplier!==1?multiplier.toFixed(2):''}});
 </script>
@@ -26,15 +55,60 @@ const formula=computed(()=>{const {stage,k,q,multiplier}=production.value;const 
       <div class="production-rate"><span>PRODUCTION</span><strong>{{ rate }} <small>U/s</small></strong></div>
       <section v-if="state.levels.a" class="formula-panel"><span>CURRENT EXPRESSION</span><p>P = {{ formula.base }}<sup>{{ formula.exponent }}</sup><template v-if="formula.multiplier"> × {{ formula.multiplier }}</template></p></section>
       <button class="observe-button" @click="emit('observe')">Observe <span>+1 Unit</span></button>
-      <button v-if="!state.levels.a" class="first-purchase" :disabled="!firstPurchase.count" @click="emit('purchase','a','one')">Start automatic production <span>Buy Variable a · {{ formatted(firstCost) }} Units</span></button>
+      <button v-if="!state.levels.a" class="first-purchase" :class="{affordable:!!firstPurchase.count}" :disabled="!firstPurchase.count" @click="emit('purchase','a','one')">Start automatic production <span>Buy Variable a · {{ formatted(firstCost) }} Units</span></button>
       <details v-if="state.levels.a" class="breakdown"><summary>Production breakdown</summary><p>{{ available.map(id=>id+' = '+production[id].toLocaleString('en-US',{maximumFractionDigits:3})).join(' · ') }}</p><p>{{ production.stage>=3?'κ = '+production.k.toFixed(2)+' · ':'' }}{{ production.stage>=4?'q = '+production.q.toFixed(2)+' · ':'' }}Raw {{ production.raw.toLocaleString('en-US',{maximumFractionDigits:3}) }} U/s · ×{{ production.multiplier.toFixed(3) }}</p><p>Run {{ formatted(state.run) }} U · Lifetime {{ formatted(state.lifetime) }} U</p></details>
     </section>
-    <section v-if="state.levels.a" class="variables-panel"><div class="section-heading"><h2>Variables</h2><span>GROWTH PARAMETERS</span></div><div class="variable-grid"><VariableCard v-for="id in available" :key="id" :id="id" :state="state" :revision="state.revision" @purchase="(id,mode)=>emit('purchase',id,mode)"/></div></section>
+    <section v-if="state.levels.a" class="progression-panel">
+      <div class="screen-tabs" role="tablist" aria-label="Progression">
+        <button class="screen-tab" :class="{selected:activeTab==='variables'}" type="button" role="tab" :aria-selected="activeTab==='variables'" @click="activeTab='variables'">Variables</button>
+        <button class="screen-tab" :class="{selected:activeTab==='upgrades'}" type="button" role="tab" :aria-selected="activeTab==='upgrades'" @click="activeTab='upgrades'">Upgrades<span v-if="state.milestones.has('stream')"> · {{ availableUpgrades.length }}</span></button>
+        <button class="screen-tab" :class="{selected:activeTab==='milestones'}" type="button" role="tab" :aria-selected="activeTab==='milestones'" @click="activeTab='milestones'">Milestones · {{ milestoneCards.filter(item=>item.reached).length }}/{{ milestoneCards.length }}</button>
+      </div>
+      <section v-if="activeTab==='variables'" class="tab-panel" role="tabpanel">
+        <div class="section-heading"><h2>Variables</h2><span>GROWTH PARAMETERS</span></div>
+        <div class="variable-grid"><VariableCard v-for="id in available" :key="id" :id="id" :state="state" :revision="revision" @purchase="(id,mode)=>emit('purchase',id,mode)"/></div>
+      </section>
+      <section v-else-if="activeTab==='upgrades'" class="tab-panel" role="tabpanel">
+        <div class="section-heading"><h2>Upgrades</h2><span>ONE-TIME PURCHASES</span></div>
+        <p v-if="!state.milestones.has('stream')" class="unlock-note">Upgrades unlock shortly after automatic production begins.</p>
+        <template v-else>
+          <div class="upgrade-grid" aria-label="Available one-time upgrades">
+            <article v-for="item in availableUpgrades" :key="item.id" class="upgrade-card" :class="{affordable:!!item.purchase.count}">
+              <span class="upgrade-kind">ONE-TIME UPGRADE</span>
+              <h3>{{ item.name }}</h3>
+              <p>{{ item.effect }}</p>
+              <button class="upgrade-buy" :class="{affordable:!!item.purchase.count}" :disabled="!item.purchase.count" @click="emit('purchase',item.id,'one')">Buy · {{ formatted(item.cost) }} U</button>
+            </article>
+          </div>
+          <p v-if="!availableUpgrades.length && !purchasedUpgrades.length" class="unlock-note">No upgrades are available yet.</p>
+          <section v-if="purchasedUpgrades.length" class="purchased-section">
+            <div class="section-heading"><h3>Purchased one-time upgrades</h3><span>{{ purchasedUpgrades.length }} COMPLETE</span></div>
+            <div class="upgrade-grid">
+              <article v-for="item in purchasedUpgrades" :key="item.id" class="upgrade-card purchased">
+                <span class="upgrade-kind">PURCHASED · ONE-TIME</span>
+                <h3>{{ item.name }}</h3>
+                <p>{{ item.effect }}</p>
+              </article>
+            </div>
+          </section>
+        </template>
+      </section>
+      <section v-else class="tab-panel" role="tabpanel">
+        <div class="section-heading"><h2>Milestones</h2><span>{{ milestoneCards.filter(item=>item.reached).length }} / {{ milestoneCards.length }} REACHED</span></div>
+        <div class="milestone-grid" aria-label="All milestones">
+          <article v-for="item in milestoneCards" :key="item.id" class="milestone-card" :class="{reached:item.reached}">
+            <span class="milestone-status">{{ item.reached ? 'REACHED' : 'NOT YET REACHED' }}</span>
+            <h3>{{ item.name }}</h3>
+            <p>{{ item.description }}</p>
+          </article>
+        </div>
+      </section>
+    </section>
     <p v-else class="opening-note">{{ firstPurchase.count ? 'Purchase Variable a to begin automatic production. Observe remains available afterward.' : 'Observe to add Units, then purchase Variable a to begin automatic production.' }}</p>
   </div>
 </template>
 
 <style scoped>
-.expression-screen{--a:#b9c8f5;--b:#a0dbc9;--c:#e9c4a6;max-width:1120px;margin:0 auto}.chapter{text-align:center;padding:10px 0 18px}.wordmark{font:500 clamp(1.65rem,4vw,2.55rem)/1.1 Georgia,serif;letter-spacing:.16em;color:var(--primary)}.chapter>p,.section-heading>span,.resource-panel>div>span,.formula-panel>span{font-size:.68rem;letter-spacing:.18em;color:var(--muted)}.chapter>p{margin:.7rem 0 0}.resource-panel{display:grid;grid-template-columns:1fr 1fr;gap:1rem;background:linear-gradient(145deg,#1d233b,#20243a);border:1px solid var(--border);padding:clamp(18px,3vw,30px);position:relative}.resource-total,.production-rate{text-align:center;padding:4px 0 12px}.resource-total strong,.production-rate strong{display:block;font-size:clamp(2rem,6vw,3.65rem);line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.resource-total strong{color:var(--accent)}.production-rate strong{color:var(--mint)}.production-rate small{font-size:.9rem}.formula-panel,.breakdown{grid-column:1/-1;text-align:center;border-top:1px solid var(--border);padding-top:14px}.formula-panel p{font:clamp(1.35rem,4vw,2rem) Georgia,serif;margin:.4rem 0;color:var(--primary);overflow-wrap:anywhere}.breakdown{text-align:left;color:var(--secondary)}.breakdown summary{cursor:pointer}.breakdown p{margin:.5rem 0;font-size:.9rem}.observe-button,.first-purchase{grid-column:1/-1;justify-self:center;min-width:min(100%,240px);min-height:48px}.observe-button span,.first-purchase span{display:block;letter-spacing:normal;font-size:.82rem;font-weight:400}.first-purchase{border-color:var(--border-hi);background:#3c3654;color:var(--primary)}.first-purchase:hover:enabled{background:#4a4266;border-color:var(--accent)}.variables-panel{margin-top:22px}.section-heading{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--border);margin-bottom:14px}.section-heading h2{font:1.45rem Georgia,serif;color:var(--primary)}.variable-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.opening-note{text-align:center;color:var(--secondary);margin:16px 0}
-@media(max-width:700px){.chapter{padding:0 0 12px}.celestial-mark{height:82px;margin-bottom:4px}.wordmark{font-size:1.35rem;letter-spacing:.1em}.chapter>p{font-size:.6rem}.resource-panel{gap:.55rem;padding:16px 12px}.resource-total strong,.production-rate strong{font-size:clamp(1.7rem,8vw,2.35rem)}.variable-grid{grid-template-columns:1fr;gap:9px}.variables-panel{margin-top:17px}.section-heading{margin-bottom:9px}}
+.expression-screen{--a:#b9c8f5;--b:#a0dbc9;--c:#e9c4a6;max-width:1120px;margin:0 auto}.chapter{text-align:center;padding:10px 0 18px}.wordmark{font:500 clamp(1.65rem,4vw,2.55rem)/1.1 Georgia,serif;letter-spacing:.16em;color:var(--primary)}.chapter>p,.section-heading>span,.resource-panel>div>span,.formula-panel>span{font-size:.68rem;letter-spacing:.18em;color:var(--muted)}.chapter>p{margin:.7rem 0 0}.resource-panel{display:grid;grid-template-columns:1fr 1fr;gap:1rem;background:linear-gradient(145deg,#1d233b,#20243a);border:1px solid var(--border);padding:clamp(18px,3vw,30px);position:relative}.resource-total,.production-rate{text-align:center;padding:4px 0 12px}.resource-total strong,.production-rate strong{display:block;font-size:clamp(2rem,6vw,3.65rem);line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.resource-total strong{color:var(--accent)}.production-rate strong{color:var(--mint)}.production-rate small{font-size:.9rem}.formula-panel,.breakdown{grid-column:1/-1;text-align:center;border-top:1px solid var(--border);padding-top:14px}.formula-panel p{font:clamp(1.35rem,4vw,2rem) Georgia,serif;margin:.4rem 0;color:var(--primary);overflow-wrap:anywhere}.breakdown{text-align:left;color:var(--secondary)}.breakdown summary{cursor:pointer}.breakdown p{margin:.5rem 0;font-size:.9rem}.observe-button,.first-purchase{grid-column:1/-1;justify-self:center;min-width:min(100%,240px);min-height:48px}.observe-button span,.first-purchase span{display:block;letter-spacing:normal;font-size:.82rem;font-weight:400}.first-purchase{border-color:#a6d7b7;background:#c8ecd4;color:#173b2b}.first-purchase:hover:enabled{background:#b5e2c5;border-color:#8fc9a4}.first-purchase:disabled{border-color:var(--border);background:var(--button);color:var(--muted)}.progression-panel{margin-top:22px}.screen-tabs{display:flex;gap:8px;border-bottom:1px solid var(--border);margin-bottom:16px}.screen-tab{position:relative;padding:.7rem 1rem;border:1px solid transparent;border-bottom:0;background:transparent;color:var(--secondary)}.screen-tab.selected{border-color:var(--border);background:var(--panel);color:var(--primary)}.tab-panel .section-heading h2{font:1.45rem Georgia,serif}.variable-grid,.upgrade-grid,.milestone-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.upgrade-card,.milestone-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:15px;background:var(--panel);border:1px solid var(--border);border-top:2px solid var(--border-hi)}.upgrade-card.affordable{border-top-color:#9fceb0}.upgrade-kind,.milestone-status{font-size:.65rem;letter-spacing:.13em;color:var(--muted)}.upgrade-card h3,.milestone-card h3{margin:0;color:var(--primary);font:1.06rem Georgia,serif}.upgrade-card p,.milestone-card p{margin:0;color:var(--secondary);font-size:.85rem;line-height:1.45}.upgrade-buy{margin-top:auto;min-height:42px;background:var(--button);color:var(--secondary);border-color:var(--border)}.upgrade-buy.affordable{background:#c8ecd4;color:#173b2b;border-color:#a6d7b7}.upgrade-buy.affordable:hover:enabled{background:#b5e2c5;border-color:#8fc9a4}.upgrade-buy:disabled{opacity:.76}.upgrade-card.purchased{background:#302d23;border-color:#78663c;border-top-color:#c5a957}.upgrade-card.purchased .upgrade-kind,.milestone-card.reached .milestone-status{color:#d7bd65}.upgrade-card.purchased h3{color:#f0d98b}.purchased-section{margin-top:24px}.unlock-note{text-align:center;color:var(--secondary);padding:22px 12px}.milestone-card.reached{background:#26352e;border-color:#577962;border-top-color:#8fc89f}.milestone-card.reached h3{color:#b8e3bf}.milestone-card:not(.reached){opacity:.8}.opening-note{text-align:center;color:var(--secondary);margin:16px 0}
+@media(max-width:700px){.chapter{padding:0 0 12px}.celestial-mark{height:82px;margin-bottom:4px}.wordmark{font-size:1.35rem;letter-spacing:.1em}.chapter>p{font-size:.6rem}.resource-panel{gap:.55rem;padding:16px 12px}.resource-total strong,.production-rate strong{font-size:clamp(1.7rem,8vw,2.35rem)}.variable-grid,.upgrade-grid,.milestone-grid{grid-template-columns:1fr;gap:9px}.progression-panel{margin-top:17px}.screen-tabs{gap:2px;overflow-x:auto}.screen-tab{padding:.65rem .55rem;white-space:nowrap;font-size:.86rem}.section-heading{margin-bottom:9px}}
 </style>
