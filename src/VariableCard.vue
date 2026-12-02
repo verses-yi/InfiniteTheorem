@@ -7,7 +7,7 @@ import {formatUnits} from './format.ts';
 
 const props = defineProps<{id: Variable; state: State; revision: number}>();
 const emit = defineEmits<{purchase: [id: Variable, mode: 'one' | 'max']}>();
-const descriptions = {a:'The starting term of your expression.', b:'Adds to production and interacts with a.', c:'Multiplies the expression through its power.'};
+const descriptions = {a:'The starting term of your expression.', b:'Adds to production and strengthens the a × b product.', c:'Multiplies the expression through its power.'};
 const view = computed(() => {
   // The controller keeps the authoritative engine state stable as it advances.
   void props.revision;
@@ -26,7 +26,7 @@ const amount = (n: number) => n.toLocaleString('en-US',{maximumFractionDigits:3}
 <template>
   <article class="variable-card" :class="'variable-'+id">
     <div class="identity"><span class="emblem" aria-hidden="true">{{ id }}</span><div><h3>Variable {{ id }}</h3><span>LEVEL {{ view.level }}</span></div></div>
-    <p v-if="state.levels.a" class="contribution">{{ descriptions[id] }} <span>Effective value {{ amount(view.current[id]) }}</span></p>
+    <p v-if="state.levels.a" class="contribution">{{ descriptions[id] }} <span>Effective Variable {{ id }} value: {{ amount(view.current[id]) }}</span></p>
     <details v-if="state.levels.a && !view.capped">
       <summary>Next level</summary>
       <p>Effective value {{ amount(view.current[id]) }} → {{ amount(view.next[id]) }}<template v-if="id==='c'"> · Exponent {{ amount(view.current.q) }} → {{ amount(view.next.q) }}</template>.</p>

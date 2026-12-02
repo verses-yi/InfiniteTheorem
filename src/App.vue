@@ -38,14 +38,20 @@ const objective = computed(() => {
   const s = state.value;
   const [a,b,p,c,last] = s.config.gates;
   const [aNeed,bNeed,cNeed,lastNeed] = s.config.required;
-
-  const progress = (count: number) => exact(s.run < amount(count) ? s.run : amount(count))+' / '+exact(amount(count))+' Run Units';
   const d = s.discovered;
-  if (!d.has(1)) return {title:'Explore addition', detail:'a level '+s.levels.a+' / '+aNeed+' · '+progress(a)};
-  if (!d.has(2)) return {title:'Explore interaction', detail:'b level '+s.levels.b+' / '+bNeed+' · '+progress(b)};
-  if (!d.has(4)) return {title:'Explore powers', detail:'b level '+s.levels.b+' / '+cNeed+' · '+progress(c)};
-  if (!d.has(5)) return {title:'Explore convergence', detail:'c level '+s.levels.c+' / '+lastNeed+' · '+progress(last)+' · '+(s.upgrades.has('C05') ? 'Convergent Terms purchased' : 'Purchase Convergent Terms')};
-  if (!s.completion) return {title:'First Proof', detail:d.size+' / 6 Theorems · '+progress(s.config.goal) + (d.has(3) ? '' : ' · Preservation requires '+exact(amount(p))+' Lifetime Units and two upgrades')};
+  const requirements=(...items:{label:string;met:boolean}[])=>items;
+  const level=(id:'a'|'b'|'c',need:number,label=`Variable ${id}`)=>({label:`${label} level: ${s.levels[id]} / ${need}${id==='b'?' · effective value '+number(derived(s).b):''}`,met:s.levels[id]>=need});
+  const run=(need:number)=>({label:`Run Units produced: ${exact(s.run)} / ${exact(amount(need))}`,met:s.run>=amount(need)});
+  const theorem=(id:number,name:string)=>({label:`${name} discovered`,met:d.has(id)});
+  if (!d.has(1)) return {title:'Discover Additive Harmony',summary:'Build the first term of your expression. Each requirement below must be met.',requirements:requirements(theorem(0,'The Origin'),level('a',aNeed),run(a)),next:'Buy Variable a levels in the Variables tab. The Origin is discovered automatically when a reaches level 1.'};
+  if (!d.has(2)) return {title:'Discover Multiplicative Synergy',summary:'Variable b adds to your expression, and the product of a and b further increases production.',requirements:requirements(theorem(1,'Additive Harmony'),level('b',bNeed),run(b)),next:s.levels.b>=bNeed&&s.run>=amount(b)?'Requirements met. Multiplicative Synergy will be discovered automatically.':'Raise Variable b in the Variables tab and keep producing Run Units.'};
+  if (!d.has(4)) return {title:'Discover Exponential Growth',summary:'Unlock Variable c to apply a power to the full expression.',requirements:requirements(theorem(2,'Multiplicative Synergy'),level('b',cNeed),run(c)),next:'Keep raising Variable b and producing Run Units; Variable c unlocks when this theorem is discovered.'};
+  if (!d.has(5)) return {title:'Discover Convergent Measure',summary:'Strengthen the expression with Variable c and the Convergent Terms upgrade.',requirements:requirements(theorem(4,'Exponential Growth'),level('c',lastNeed),run(last),{label:'Convergent Terms upgrade purchased',met:s.upgrades.has('C05')}),next:'Raise Variable c, produce Run Units, and purchase Convergent Terms in the Upgrades tab.'};
+  if (!s.completion) {
+    const proofRequirements=requirements(run(s.config.goal),{label:`Theorems discovered: ${d.size} / 6`,met:d.size>=6});
+    if(!d.has(3))proofRequirements.push({label:`Mathematical Preservation: ${exact(s.lifetime)} / ${exact(amount(p))} Lifetime Units and ${s.upgrades.size} / 2 upgrades`,met:s.lifetime>=amount(p)&&s.upgrades.size>=2});
+    return {title:'Complete Expression and reach First Proof eligibility',summary:'Finish the discovery of this layer by meeting every requirement below.',requirements:proofRequirements,next:'When these requirements are met, this layer is complete and First Proof eligibility is recorded.'};
+  }
   return null;
 });
 const lastDiscovery = computed(() => state.value.events.findLast(event => event.kind === 'theorem'));
@@ -132,7 +138,7 @@ function reset() {
         <ExpressionScreen v-if="panel==='game'" :state="state" :revision="state.revision" :notation="settings.notation" @observe="game.observe" @purchase="game.purchase" />
         <div v-if="panel==='game' && state.levels.a" class="columns">
           <div class="stack">
-            <section v-if="objective" class="card goal"><h2>{{ objective.title }}</h2><p>{{ objective.detail }}</p></section>
+            <section v-if="objective" class="card goal"><span class="goal-label">CURRENT OBJECTIVE</span><h2>{{ objective.title }}</h2><p>{{ objective.summary }}</p><ul class="objective-requirements"><li v-for="requirement in objective.requirements" :key="requirement.label" :class="{met:requirement.met}"><span aria-hidden="true">{{ requirement.met?'✓':'○' }}</span>{{ requirement.label }}</li></ul><p class="goal-next">{{ objective.next }}</p></section>
             <section v-if="lastDiscovery" class="card discovery" aria-live="polite"><h2>{{ laws[Number(lastDiscovery.id.slice(-1))-1] }}</h2><p>Theorem discovered · {{ theoremEffects[Number(lastDiscovery.id.slice(-1))-1] }}</p></section>
           </div>
         </div>
