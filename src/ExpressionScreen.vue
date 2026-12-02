@@ -27,7 +27,7 @@ function upgradeName(id:Upgrade){return id in config.amplification?config.amplif
 function upgradeCost(id:Upgrade){return id in config.amplification?amount(config.amplification[id as keyof typeof config.amplification].cost):efficiencyPrice(s.value,config.efficiency[id as keyof typeof config.efficiency].producer);}
 function canBuy(id:Upgrade){return preview(s.value,id).count>0;}
 function nextRate(id:Producer){const current=derived(s.value);if(id==='factor')return current.base*(s.value.owned.factor+1)**current.exponent;if(id==='exponent')return current.base*current.factor**exponentValue(s.value.purchases.exponent+1);return current.rate+config.producers[id].contribution*amplificationMultiplier(s.value,id)*current.multiplier;}
-function nextProducerBenefit(id:Producer){return num(nextRate(id)-d.value.rate,7);}
+function nextProducerBenefit(id:Producer){return num(nextRate(id)-d.value.rate,2);}
 function perProducerRate(id:'constant'|'linear'|'quadratic'){return config.producers[id].contribution*amplificationMultiplier(s.value,id)*d.value.multiplier;}
 function totalProducerRate(id:'constant'|'linear'|'quadratic'){return d.value.contributions[id]*d.value.multiplier;}
 function factorSingleRate(){return nextRate('factor')-d.value.rate;}
@@ -54,9 +54,9 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
   <article v-for="id in producerIds" :key="id" v-show="unlocked(state,id)" class="producer card" :class="{'purchased-cell':producerPurchases(id)>0}">
    <small>PRODUCER</small><h3>{{config.producers[id].name}}</h3>
    <p v-if="id==='factor'">Owned · {{num(state.owned.factor-1,0)}} · Factor {{num(state.owned.factor,0)}}×</p><p v-else-if="id==='exponent'">Owned · {{num(state.purchases.exponent,0)}} · Effective Exponent {{num(d.exponent,5)}}</p><p v-else>Owned · {{num(state.owned[id],0)}}</p>
-   <template v-if="id==='constant'||id==='linear'||id==='quadratic'"><p>Single production rate · {{num(perProducerRate(id),5)}} Units/sec</p><p>Total from owned · {{num(totalProducerRate(id),5)}} Units/sec</p></template>
-   <template v-else-if="id==='factor'"><p>Single production rate · +{{num(factorSingleRate(),7)}} Units/sec</p><p>Total from owned · +{{num(factorTotalRate(),7)}} Units/sec</p></template>
-   <template v-else><p>Next exponent increase · +{{num(exponentStep(state.purchases.exponent),7)}}, current multiplier · {{num(d.multiplier,5)}}×</p><p>Next purchase production · +{{nextProducerBenefit(id)}} Units/sec</p></template>
+   <template v-if="id==='constant'||id==='linear'||id==='quadratic'"><p>Single production rate · {{num(perProducerRate(id),2)}} Units/sec</p><p>Total from owned · {{num(totalProducerRate(id),2)}} Units/sec</p></template>
+   <template v-else-if="id==='factor'"><p>Single production rate · +{{num(factorSingleRate(),2)}} Units/sec</p><p>Total from owned · +{{num(factorTotalRate(),2)}} Units/sec</p></template>
+   <template v-else><p>Next exponent increase · +{{num(exponentStep(state.purchases.exponent),2)}}, current multiplier · {{num(d.multiplier,2)}}×</p><p>Next purchase production · +{{nextProducerBenefit(id)}} Units/sec</p></template>
    <button class="buy-button" :disabled="!producerView(id).purchase.count" @click="emit('purchase',id)">Buy 1 · {{fmt(producerView(id).cost)}} Units</button>
   </article>
  </section>
