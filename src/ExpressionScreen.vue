@@ -72,7 +72,7 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
 <style scoped>
 .expression-screen{max-width:1000px;margin:auto}
 .chapter{text-align:center;padding:0 0 8px}
-.chapter>p,.resource-panel span,.objective>span{font-size:.68rem;letter-spacing:.18em;color:var(--muted)}
+.chapter>p,.resource-panel>div>span,.objective>span{font-size:.68rem;letter-spacing:.18em;color:var(--muted)}
 .resource-panel>div>span{font-size:.78rem;letter-spacing:.12em}
 .chapter>p{margin:.2rem 0}
 .resource-panel{display:grid;grid-template-columns:1fr 1fr;gap:.5rem .8rem;background:linear-gradient(145deg,#1d233b,#20243a);border:1px solid var(--border);padding:12px 16px}
