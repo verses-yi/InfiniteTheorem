@@ -69,7 +69,7 @@ function buyPrestige(){if(!window.confirm('Prestige for '+prestigeReward(props.s
  <nav class="tabs" aria-label="Expression sections"><button v-for="name in ['producers','upgrades'] as const" :key="name" :class="{selected:tab===name}" @click="tab=name">{{name}}</button></nav>
  <section v-if="tab==='producers'" class="cards producers"><button v-if="buyMaxUnlocked" class="buy-button buy-max purchase-control layer-expression purchase-control--affordable" @click="emit('buymax')">Buy Max · M</button>
   <article v-for="id in producerIds" :key="id" v-show="unlocked(state,id)" class="producer card purchase-card" :class="[layerClass('expression'),{'purchase-card--purchased':producerPurchases(id)>0,'purchase-card--affordable':!producerPurchases(id)&&producerView(id).purchase.count>0}]">
-   <small>PRODUCER <span v-if="producerPurchases(id)>0" class="purchase-badge">✓ Purchased</span></small><h3>{{config.producers[id].name}}</h3>
+   <small>PRODUCER</small><h3>{{config.producers[id].name}}</h3>
    <p v-if="id==='factor'">Owned · {{num(state.owned.factor-1,0)}} · Factor {{num(state.owned.factor,0)}}×</p><p v-else-if="id==='exponent'">Owned · {{num(state.purchases.exponent,0)}} · Effective Exponent {{num(d.exponent,5)}}</p><p v-else>Owned · {{num(state.owned[id],0)}}</p>
    <template v-if="id==='constant'||id==='linear'||id==='quadratic'"><p>Single production rate · {{num(perProducerRate(id),2)}} Units/sec</p><p>Total from owned · {{num(totalProducerRate(id),2)}} Units/sec</p></template>
    <template v-else-if="id==='factor'"><p>Single production rate · +{{num(factorSingleRate(),2)}} Units/sec</p><p>Total from owned · +{{num(factorTotalRate(),2)}} Units/sec</p></template>
@@ -112,7 +112,7 @@ function buyPrestige(){if(!window.confirm('Prestige for '+prestigeReward(props.s
 .objective p{margin:.35rem 0}
 .objective progress{width:100%;height:10px;accent-color:#9fceb0}
 .clicker{display:flex;flex-direction:column;align-items:center;justify-content:center;width:clamp(108px,16vw,132px);height:clamp(108px,16vw,132px);margin:12px auto 0;border-radius:50%;border:2px solid #b8a8e5;background:radial-gradient(circle at 35% 30%,#51476d,#27243d 68%);box-shadow:0 0 28px #a99ad933,inset 0 0 20px #ddd3ff1c;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.clicker:active{transform:scale(.96);background:#51476d}
+.clicker:active{transform:none;background:radial-gradient(circle at 35% 30%,#51476d,#27243d 68%)}
 .clicker span{font:2.2rem Georgia,serif;color:var(--primary)}
 .clicker small{letter-spacing:.2em;color:var(--muted)}
 .click-hint{text-align:center;color:var(--muted);font-size:.95rem;margin:3px 0 8px}
@@ -122,8 +122,8 @@ function buyPrestige(){if(!window.confirm('Prestige for '+prestigeReward(props.s
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
 .producer{display:flex;flex-direction:column;margin:0}
 .producer .buy-button{align-self:flex-start;margin-top:auto}
-.buy-button.purchase-control--affordable:not(:disabled){background:color-mix(in srgb,var(--layer-accent,var(--color-expression)) 28%,#171c2d);border-color:var(--layer-accent,var(--color-expression));color:var(--layer-accent,var(--color-expression))}
-.buy-button.purchase-control--affordable:not(:disabled):hover{background:color-mix(in srgb,var(--layer-accent,var(--color-expression)) 42%,#171c2d);border-color:var(--layer-accent,var(--color-expression));color:#fff}
+.buy-button.purchase-control--affordable:not(:disabled){background:color-mix(in srgb,var(--layer-accent,var(--color-expression)) 55%,#171c2d);border-color:var(--layer-accent,var(--color-expression));color:#fff;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--layer-accent,var(--color-expression)) 48%,transparent)}
+.buy-button.purchase-control--affordable:not(:disabled):hover{background:color-mix(in srgb,var(--layer-accent,var(--color-expression)) 68%,#171c2d);border-color:var(--layer-accent,var(--color-expression));color:#fff}
 .purchased-cell{background:linear-gradient(145deg,#39311d,#28263a);border-color:#b99a50;box-shadow:inset 0 0 0 1px #e4ca7830}
 .upgrade-row.purchased-cell{padding-inline:.55rem;border-radius:3px}
 .producer p{margin:.3rem 0}
