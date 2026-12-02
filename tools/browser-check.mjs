@@ -16,7 +16,9 @@ try{
  assert.equal((await stored()).state.balance,'5000000000');
  await page.getByRole('button',{name:'Buy 1 · 5 Units'}).click();
  assert.equal((await stored()).state.owned.constant,1);
+ const firstProducer=page.locator('.producer').first();const producerText=await firstProducer.innerText();assert.match(producerText,/Owned · 1/);assert.match(producerText,/Single production rate · 1 Units\/sec/);assert.match(producerText,/Total from owned · 1 Units\/sec/);assert.doesNotMatch(producerText,/Polynomial contribution|Next cost/);assert.equal(await firstProducer.getByRole('button',{name:'Buy 1 · 6 Units'}).count(),1);
  await page.getByRole('button',{name:/Next Discovery/}).waitFor().catch(()=>{});
+ assert(await page.locator('.objective.discovery').evaluate(el=>el.getBoundingClientRect().top>document.querySelector('.producers').getBoundingClientRect().top));
  await page.getByRole('button',{name:/upgrades/i}).click();
  assert.equal(await page.getByText('Milestones',{exact:false}).count(),0);
  await page.reload();assert.equal((await stored()).state.owned.constant,1);
@@ -26,7 +28,7 @@ try{
  const dev=await page.evaluate(()=>JSON.parse(localStorage.getItem('infinite-theorem:expression:developer')));assert(dev);
  const player=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);assert.equal(player.state.owned.constant,1);
  const symbolicSave=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);Object.assign(symbolicSave.state.owned,{constant:15,linear:5,quadratic:3,factor:3,exponent:4});Object.assign(symbolicSave.state.purchases,{constant:15,linear:5,quadratic:3,factor:2,exponent:3});symbolicSave.state.discoveries=['linearDiscovery','quadraticDiscovery','distribution','exponentiation'];symbolicSave.state.amplifications=['constantAmplification','linearAmplification','quadraticAmplification'];const symbolicPage=await context.newPage();symbolicPage.on('pageerror',e=>errors.push(e.message));await symbolicPage.addInitScript(({k,v})=>localStorage.setItem(k,JSON.stringify(v)),{k:key,v:symbolicSave});await symbolicPage.goto(origin);
- const equation=symbolicPage.locator('.symbolic-expression');await equation.waitFor();assert.equal(await equation.evaluate(el=>el.textContent),'31.3(4.5x2 + 7.5x + 22.5)');assert.deepEqual(await equation.locator('sup').allTextContents(),['1.3','2']);assert.match(await symbolicPage.locator('.formula-panel small').innerText(),/Evaluated at x = 10/);
+ const equation=symbolicPage.locator('.symbolic-expression');await equation.waitFor();assert.equal(await equation.evaluate(el=>el.textContent),'U = 31.3(4.5x2 + 7.5x + 22.5)');assert.deepEqual(await equation.locator('sup').allTextContents(),['1.3','2']);assert.match(await symbolicPage.locator('.production-rate').innerText(),/U\/s/);assert.equal(await symbolicPage.getByText(/Evaluated at x = 10/).count(),0);
  await symbolicPage.setViewportSize({width:390,height:844});assert.equal(await symbolicPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  assert.deepEqual(errors,[]);console.log('Browser checks passed: one compact infinity-mark title, new game, +1 click, first Constant, save/reload, symbolic coefficients and superscripts, desktop/mobile layout, version label and isolated developer save.');
 }finally{await browser?.close();await server.close();}

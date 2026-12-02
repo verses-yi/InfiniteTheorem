@@ -26,7 +26,8 @@ function upgradeCost(id:Upgrade){return id in config.amplification?amount(config
 function canBuy(id:Upgrade){return preview(s.value,id).count>0;}
 function nextRate(id:Producer){const current=derived(s.value);if(id==='factor')return current.base*(s.value.owned.factor+1)**current.exponent;if(id==='exponent')return current.base*current.factor**exponentValue(s.value.purchases.exponent+1);return current.rate+config.producers[id].contribution*amplificationMultiplier(s.value,id)*current.multiplier;}
 function nextProducerBenefit(id:Producer){return num(nextRate(id)-d.value.rate,7);}
-function producerTerm(id:'constant'|'linear'|'quadratic'){const coefficient=amplificationMultiplier(s.value,id);if(id==='constant')return `+${num(coefficient)}`;const variable=id==='linear'?'x':'x²';return `+${coefficient===1?'':num(coefficient)}${variable}`;}
+function perProducerRate(id:'constant'|'linear'|'quadratic'){return config.producers[id].contribution*amplificationMultiplier(s.value,id)*d.value.multiplier;}
+function totalProducerRate(id:'constant'|'linear'|'quadratic'){return d.value.contributions[id]*d.value.multiplier;}
 function visibleDiscoveries(){return discoveryIds.filter(id=>s.value.discoveries.has(id)||discoveries.value.includes(id));}
 function visibleAmplifications(){return amplificationIds.filter(id=>{const spec=config.amplification[id as keyof typeof config.amplification];return unlocked(s.value,spec.producer)&&(!spec.prerequisite||s.value.amplifications.has(spec.prerequisite as Upgrade));});}
 function efficiencyLimit(id:Upgrade){return config.efficiency[id as keyof typeof config.efficiency].limit;}
@@ -39,10 +40,8 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
  <section class="resource-panel">
   <div class="resource-total"><span>AVAILABLE UNITS</span><strong>{{fmt(state.balance)}}</strong></div>
   <div class="production-rate"><span>UNITS PER SECOND</span><strong>{{rate}} <small>U/s</small></strong></div>
-  <div class="formula-panel"><span>CURRENT EXPRESSION</span><p class="symbolic-expression"><template v-if="symbolic.factor!==null"><span>{{num(symbolic.factor,0)}}</span><sup v-if="symbolic.exponent!==null">{{num(symbolic.exponent,5)}}</sup><span>(</span></template><template v-if="symbolic.terms.length"><template v-for="(term,index) in symbolic.terms" :key="term.degree"><span v-if="index"> + </span><span v-if="term.degree===0||term.coefficient!==1">{{num(term.coefficient)}}</span><span v-if="term.degree===1">x</span><span v-else-if="term.degree===2">x<sup>2</sup></span></template></template><span v-else>0</span><span v-if="symbolic.factor!==null">)</span></p><small>Evaluated at x = 10 · {{rate}} Units/sec</small></div>
+  <div class="formula-panel"><span>CURRENT EXPRESSION</span><p class="symbolic-expression"><strong>U = </strong><template v-if="symbolic.factor!==null"><span>{{num(symbolic.factor,0)}}</span><sup v-if="symbolic.exponent!==null">{{num(symbolic.exponent,5)}}</sup><span>(</span></template><template v-if="symbolic.terms.length"><template v-for="(term,index) in symbolic.terms" :key="term.degree"><span v-if="index"> + </span><span v-if="term.degree===0||term.coefficient!==1">{{num(term.coefficient)}}</span><span v-if="term.degree===1">x</span><span v-else-if="term.degree===2">x<sup>2</sup></span></template></template><span v-else>0</span><span v-if="symbolic.factor!==null">)</span></p></div>
  </section>
- <section v-if="nextDiscovery" class="objective discovery"><span>NEXT DISCOVERY</span><h2>{{config.discoveries[nextDiscovery].name}}</h2><p>{{config.discoveries[nextDiscovery].description}}</p><p><strong>Cost · {{fmt(amount(config.discoveries[nextDiscovery].cost))}} Units</strong> · Current balance · {{fmt(state.balance)}}</p><progress max="100" :value="discoveryProgress"></progress><p>{{discoveryProgress.toFixed(1)}}% affordable</p><button :disabled="!preview(state,nextDiscovery).count" @click="emit('purchase',nextDiscovery)">Discover · {{fmt(amount(config.discoveries[nextDiscovery].cost))}} Units</button></section>
- <section v-else-if="prestigeReady&&!state.proofAwarded" class="objective discovery"><span>EXPRESSION PRESTIGE</span><h2>Discover Proof</h2><p>Spend {{fmt(amount(config.prestige.cost))}} Units to reset Expression and discover {{config.prestige.reward}} Proof.</p><p>{{fmt(state.balance)}} / {{fmt(amount(config.prestige.cost))}} Units</p><progress max="100" :value="Math.min(100,Number(state.balance*100n/amount(config.prestige.cost)))"></progress><button :disabled="!preview(state,'proof').count" @click="buyPrestige">Discover Proof · {{fmt(amount(config.prestige.cost))}} Units</button></section>
  <section v-if="state.proofUnlocked" class="card proof"><span>PROOF DISCOVERED</span><h2>{{state.proofs}} Proof</h2><p>Your first Expression prestige is complete.</p></section>
  <button class="clicker" aria-label="Generate one Unit" @click="emit('observe')"><span>+1</span><small>UNIT</small></button>
  <p class="click-hint">Tap or click to generate exactly 1 Unit</p>
@@ -50,11 +49,11 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
  <section v-if="tab==='producers'" class="cards producers">
   <article v-for="id in producerIds" :key="id" v-show="unlocked(state,id)" class="producer card">
    <small>PRODUCER</small><h3>{{config.producers[id].name}}</h3>
-   <p v-if="id==='factor'">Factor · {{num(state.owned.factor,0)}}×</p><p v-else-if="id==='exponent'">Effective Exponent · {{num(d.exponent,5)}}</p><p v-else>Owned · {{num(state.owned[id],0)}}</p>
-   <p v-if="id==='constant'||id==='linear'||id==='quadratic'">Polynomial contribution per purchase · {{producerTerm(id)}}</p>
-   <p v-if="id==='factor'">Global multiplier · {{num(d.multiplier,5)}}× · increases all passive production</p><p v-if="id==='exponent'">Next exponent increase · +{{num(exponentStep(state.purchases.exponent),7)}} · current multiplier {{num(d.multiplier,5)}}×</p>
-   <p>Next purchase production · {{num(d.rate,5)}} → {{num(nextRate(id),5)}} Units/sec · +{{nextProducerBenefit(id)}}</p>
-   <p>Next cost · {{fmt(producerView(id).cost)}} Units</p><button :disabled="!producerView(id).purchase.count" @click="emit('purchase',id)">Buy 1 · {{fmt(producerView(id).cost)}} Units</button>
+   <p v-if="id==='factor'">Owned · {{num(state.owned.factor-1,0)}} · Factor {{num(state.owned.factor,0)}}×</p><p v-else-if="id==='exponent'">Owned · {{num(state.purchases.exponent,0)}} · Effective Exponent {{num(d.exponent,5)}}</p><p v-else>Owned · {{num(state.owned[id],0)}}</p>
+   <template v-if="id==='constant'||id==='linear'||id==='quadratic'"><p>Single production rate · {{num(perProducerRate(id),5)}} Units/sec</p><p>Total from owned · {{num(totalProducerRate(id),5)}} Units/sec</p></template>
+   <template v-else-if="id==='factor'"><p>Global multiplier · {{num(d.multiplier,5)}}× · increases all passive production</p><p>Next purchase production · +{{nextProducerBenefit(id)}} Units/sec</p></template>
+   <template v-else><p>Next exponent increase · +{{num(exponentStep(state.purchases.exponent),7)}}, current multiplier · {{num(d.multiplier,5)}}×</p><p>Next purchase production · +{{nextProducerBenefit(id)}} Units/sec</p></template>
+   <button :disabled="!producerView(id).purchase.count" @click="emit('purchase',id)">Buy 1 · {{fmt(producerView(id).cost)}} Units</button>
   </article>
  </section>
  <section v-else class="upgrade-groups">
@@ -62,6 +61,8 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
   <article class="card"><h2>Production Amplification</h2><p v-for="id in visibleAmplifications()" :key="id" class="upgrade-row"><span><strong>{{upgradeName(id)}}</strong><small>{{config.amplification[id as keyof typeof config.amplification].producer}} production ×{{config.amplification[id as keyof typeof config.amplification].multiplier}}. Multipliers stack.</small></span><button v-if="state.amplifications.has(id)" disabled>Purchased</button><button v-else :disabled="!canBuy(id)" @click="emit('purchase',id)">Buy · {{fmt(upgradeCost(id))}} Units</button></p></article>
   <article class="card"><h2>Efficiency</h2><p v-for="id in efficiencyIds.filter(id=>unlocked(state,config.efficiency[id as keyof typeof config.efficiency].producer))" :key="id" class="upgrade-row"><span><strong>{{upgradeName(id)}}</strong><small>{{efficiencyText(id)}}</small></span><button v-if="state.efficiencies[config.efficiency[id as keyof typeof config.efficiency].producer]>=efficiencyLimit(id)" disabled>Fully upgraded</button><button v-else :disabled="!canBuy(id)" @click="emit('purchase',id)">Buy · {{fmt(upgradeCost(id))}} Units</button></p></article>
  </section>
+ <section v-if="nextDiscovery" class="objective discovery"><span>NEXT DISCOVERY</span><h2>{{config.discoveries[nextDiscovery].name}}</h2><p>{{config.discoveries[nextDiscovery].description}}</p><p><strong>Cost · {{fmt(amount(config.discoveries[nextDiscovery].cost))}} Units</strong> · Current balance · {{fmt(state.balance)}}</p><progress max="100" :value="discoveryProgress"></progress><p>{{discoveryProgress.toFixed(1)}}% affordable</p><button :disabled="!preview(state,nextDiscovery).count" @click="emit('purchase',nextDiscovery)">Discover · {{fmt(amount(config.discoveries[nextDiscovery].cost))}} Units</button></section>
+ <section v-else-if="prestigeReady&&!state.proofAwarded" class="objective discovery"><span>EXPRESSION PRESTIGE</span><h2>Discover Proof</h2><p>Spend {{fmt(amount(config.prestige.cost))}} Units to reset Expression and discover {{config.prestige.reward}} Proof.</p><p>{{fmt(state.balance)}} / {{fmt(amount(config.prestige.cost))}} Units</p><progress max="100" :value="Math.min(100,Number(state.balance*100n/amount(config.prestige.cost)))"></progress><button :disabled="!preview(state,'proof').count" @click="buyPrestige">Discover Proof · {{fmt(amount(config.prestige.cost))}} Units</button></section>
  <footer class="version">{{gameVersion}}</footer>
 </div></template>
 <style scoped>
@@ -76,7 +77,8 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
 .production-rate strong{color:var(--mint)}
 .production-rate small{font-size:.75rem}
 .formula-panel{grid-column:1/-1;text-align:center;border-top:1px solid var(--border);padding-top:7px}
-.formula-panel p{font:clamp(1.15rem,3.4vw,1.75rem) Georgia,serif;color:var(--primary);overflow-wrap:anywhere;margin:.25rem 0}
+.formula-panel p{font:clamp(1.5rem,4vw,2.25rem) Georgia,serif;color:var(--primary);overflow-wrap:anywhere;margin:.25rem 0}
+.symbolic-expression strong{font-weight:500}
 .symbolic-expression sup{font-size:.58em;vertical-align:super;line-height:0}
 .formula-panel>small{font-size:.82rem;color:var(--muted)}
 .objective,.card{padding:12px;background:var(--panel);border:1px solid var(--border);margin:8px 0}
