@@ -82,7 +82,7 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
 .production-rate strong{color:var(--mint)}
 .production-rate small{font-size:.75rem}
 .formula-panel{grid-column:1/-1;text-align:center;border-top:1px solid var(--border);padding-top:7px}
-.formula-panel p{font:clamp(2rem,6vw,3.2rem) Georgia,serif;color:var(--primary);overflow-wrap:anywhere;margin:.25rem 0;line-height:1.25}
+.formula-panel p{font-family:Georgia,serif;font-size:clamp(2.35rem,7vw,3.6rem);font-weight:500;color:var(--primary);white-space:nowrap;overflow-x:auto;overflow-y:hidden;margin:.25rem 0;line-height:1.35}
 .symbolic-expression strong{font-weight:500}
 .symbolic-expression sup{font-size:.68em;vertical-align:super;line-height:0}
 .formula-panel>small{font-size:.82rem;color:var(--muted)}
