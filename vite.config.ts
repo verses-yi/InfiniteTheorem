@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {readdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join,relative} from 'node:path';
+import {resolve} from 'node:path';
 import {defineConfig} from 'vite';
 import vue from '@vitejs/plugin-vue';
 
@@ -15,8 +16,9 @@ function listFiles(directory, root = directory) {
   });
 }
 
-export default defineConfig({
+export default defineConfig(({mode})=>({
   base,
+  resolve:{alias:mode==='production'?[{find:'../engine/testing.ts',replacement:resolve('engine/testing.production.ts')}]:[]},
   build: {target: 'safari17', sourcemap: false},
   plugins: [vue(), {
     name: 'expression-offline-shell',
@@ -39,4 +41,4 @@ export default defineConfig({
         .replace('PRECACHE_URLS',JSON.stringify(assets.map(name => base + name))));
     },
   }],
-});
+}));

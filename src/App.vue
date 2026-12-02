@@ -7,7 +7,7 @@ import ExpressionScreen from './ExpressionScreen.vue';
 import ProofScreen from './ProofScreen.vue';
 import {duration,formatUnits} from './format.ts';
 const game=createController();
-const DeveloperPanel=import.meta.env.DEV?defineAsyncComponent(()=>import('./DeveloperPanel.vue')):null;
+const DeveloperPanel=(import.meta.env.DEV||import.meta.env.MODE==='testing')?defineAsyncComponent(()=>import('./DeveloperPanel.vue')):null;
 const {state,settings,ready,recovery,ownsSave,started,status,offline,developer,speed}=game;
 document.title=`Infinite Theorem — ${config.gameVersion}`;
 const panel=ref<'game'|'settings'|'developer'>('game');
@@ -22,6 +22,7 @@ function reset(){if(window.confirm('Start a clean Expression run? Existing backu
  <main><p v-if="developer" class="developer" role="status">Developer save · ×{{speed}} speed</p><p v-if="!ready">Opening your save…</p><p v-else-if="!ownsSave" role="alert">{{status}}</p>
   <section v-else-if="recovery||panel==='settings'" class="card"><h1>{{recovery?'Save recovery':'Settings'}}</h1><p role="status">{{status}}</p><div v-if="!started&&!recovery" class="card legacy-note"><h2>Start a clean game</h2><p>Begin a fresh Expression run. Your previous incompatible save is preserved in browser storage as a legacy backup.</p><button @click="game.begin">Start new game</button></div><button v-if="recovery" @click="game.restoreBackup">Restore backup</button>
    <label>Number notation <select v-model="settings.notation" @change="game.save()"><option value="compact">Compact</option><option value="standard">Standard</option><option value="scientific">Scientific</option></select></label><label><input v-model="settings.reducedMotion" type="checkbox" @change="game.save()"> Reduce motion</label><p>Production continues while away, up to 24 hours. Offline time never creates clicks or purchases.</p><div class="actions"><button v-if="started" @click="download(game.exportSave(),'infinite-theorem-save.json')">Export save</button><label class="file-label">Import save <input type="file" accept=".json,application/json" @change="importFile"></label><button @click="reset">Start clean game</button></div>
+   <section v-if="game.testingAvailable" class="card developer-settings"><h2>Developer Testing</h2><p>Use a separate testing save. Your normal game is saved before entering and restored when you exit.</p><p v-if="game.testingActive.value" class="developer" role="status">Developer Testing session active · isolated save</p><div class="actions"><button v-if="!game.testingActive.value" @click="game.enterTesting();panel='developer'">Enter Developer Testing</button><button v-else @click="game.exitTesting();panel='game'">Save testing session and return to normal game</button><button v-if="game.testingActive.value" @click="panel='developer'">Open testing controls</button></div></section>
   </section>
   <section v-else-if="!started" class="opening"><p>Before everything, there was nothing.</p><p>And then, there was possibility.</p><p v-if="status" class="legacy-note" role="status">{{status}}</p><button class="primary" @click="game.begin">Begin Discovery</button><small class="opening-version">{{config.gameVersion}}</small></section>
   <component v-else-if="developer&&panel==='developer'" :is="DeveloperPanel" :game="game" @reset="reset" @export="download"/>

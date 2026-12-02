@@ -119,14 +119,14 @@ try{
   const playerConstantBeforeDev=(await stored()).state.owned.constant;
   await page.goto(`${origin}/?dev=1`);await page.getByRole('button',{name:'Begin Discovery'}).click();
   await page.getByRole('button',{name:'Developer'}).click();
-  await page.getByRole('heading',{name:/Developer tools/}).waitFor();
-  assert(await page.evaluate(()=>JSON.parse(localStorage.getItem('infinite-theorem:expression:developer:initial-playtest'))));
+  await page.getByRole('heading',{name:/Developer Testing/}).waitFor();
+  assert(await page.evaluate(()=>JSON.parse(localStorage.getItem('infinite-theorem:expression:developer-testing:initial-playtest'))));
   const player=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);assert.equal(player.state.owned.constant,playerConstantBeforeDev);
-  const configSelect=page.getByLabel('Economy test configuration');
-  await configSelect.selectOption('original');
-  await page.getByText(/Configuration · original/).waitFor();
-  assert(await page.evaluate(()=>JSON.parse(localStorage.getItem('infinite-theorem:expression:developer:original'))));
-  assert.equal((await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key)).configuration,'initial-playtest','developer configuration must not alter the player save');
+  await page.getByLabel('Layer').selectOption('proof');
+  await page.getByLabel('Progression checkpoint').selectOption('fresh-proof');
+  await page.getByRole('button',{name:'Load checkpoint'}).click();
+  assert.equal((await page.evaluate(()=>JSON.parse(localStorage.getItem('infinite-theorem:expression:developer-testing:initial-playtest')))).state.proofs,1);
+  assert.equal((await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key)).state.owned.constant,playerConstantBeforeDev,'testing checkpoint must not change the player save');
 
   const symbolicSave=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
   Object.assign(symbolicSave.state.owned,{constant:15,linear:5,quadratic:3,factor:3,exponent:4});
@@ -135,6 +135,7 @@ try{
   symbolicSave.state.amplifications={constantAmplification:1,linearAmplification:1,quadraticAmplification:1};
   symbolicSave.state.doublings=[];symbolicSave.state.efficiencies.constant=1;
   symbolicSave.state.balance=symbolicSave.state.lifetime='1000000000000000';symbolicSave.state.wallCursor=Date.now();
+  await page.close();
   const symbolicPage=await context.newPage();symbolicPage.on('pageerror',e=>errors.push(e.message));
   await symbolicPage.addInitScript(({k,v})=>{if(!sessionStorage.getItem('symbolicInjected')){localStorage.setItem(k,JSON.stringify(v));sessionStorage.setItem('symbolicInjected','1');}},{k:key,v:symbolicSave});
   await symbolicPage.goto(origin);

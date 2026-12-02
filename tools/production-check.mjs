@@ -6,5 +6,6 @@ assert.ok(files.some(path=>path.startsWith('assets/')&&path.endsWith('.js')),'Bu
 assert.ok(files.some(path=>path.startsWith('assets/')&&path.endsWith('.css')),'Built stylesheet is missing');
 const html=readFileSync('dist/index.html','utf8'),js=files.filter(path=>path.endsWith('.js')).map(path=>readFileSync('dist/'+path,'utf8')).join('\n'),worker=readFileSync('dist/sw.js','utf8');
 assert.match(html,/Infinite Theorem/);assert.match(js,/v0\.02 — Proof/);assert.match(js,/Generate one Unit/);assert.match(worker,/cacheName = prefix \+ '[a-f0-9]{16}'/);assert.match(js,/Buy Max/);assert.match(js,/Maximum Product/);assert.match(js,/Mathematical Equivalence|Equivalence/);assert.doesNotMatch(js,/CURRENT OBJECTIVE|Milestones/);
+assert.doesNotMatch(js,/Fresh Proof|Progression checkpoint|Automation unlocked/,'regular production bundle must exclude developer checkpoint tooling');
 const manifest=JSON.parse(readFileSync('dist/manifest.webmanifest','utf8'));assert.ok(Array.isArray(manifest.icons)&&manifest.icons.length>0);
 console.log(`Production artifact checks passed: ${files.length} PWA files, player build version, clicker UI bundle, manifest and service worker.`);
