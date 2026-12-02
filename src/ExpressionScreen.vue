@@ -2,12 +2,12 @@
 import {computed,nextTick,onBeforeUnmount,onMounted,ref,watch} from 'vue';
 import {amplificationIds,config,discoveryIds,doublingIds,efficiencyIds,producerIds} from '../engine/content.ts';
 import type {Discovery,Producer,Upgrade} from '../engine/content.ts';
-import {amplificationMultiplier,amount,derived,efficiencyPrice,expressionParts,exponentValue,preview,price,unlocked,unlockedDiscoveries} from '../engine/game.ts';
+import {amplificationMultiplier,amount,derived,prestigeReward,efficiencyPrice,expressionParts,exponentValue,preview,price,unlocked,unlockedDiscoveries} from '../engine/game.ts';
 import {UNIT} from '../engine/game.ts';
 import type {State} from '../engine/game.ts';
 import {formatUnits} from './format.ts';
-const props=defineProps<{state:State;revision:number;notation:'compact'|'standard'|'scientific';gameVersion:string}>();
-const emit=defineEmits<{purchase:[id:Producer|Discovery|Upgrade|'proof'];observe:[]}>();
+const props=defineProps<{state:State;revision:number;notation:'compact'|'standard'|'scientific';gameVersion:string;buyMaxUnlocked?:boolean}>();
+const emit=defineEmits<{purchase:[id:Producer|Discovery|Upgrade|'proof'];observe:[];buymax:[]}>();
 const tab=ref<'producers'|'upgrades'>('producers');
 const formulaPanel=ref<HTMLElement|null>(null);
 const formulaText=ref<HTMLElement|null>(null);
@@ -44,12 +44,12 @@ function visibleDoublings(){return config.legacyUpgrades?doublingIds.filter(id=>
 function efficiencyLimit(id:Upgrade){return config.efficiency[id as keyof typeof config.efficiency].limit;}
 function efficiencyText(id:Upgrade){const spec=config.efficiency[id as keyof typeof config.efficiency],count=s.value.efficiencies[spec.producer],current=(1-(1-spec.discount)**count)*100,next=(1-(1-spec.discount)**Math.min(count+1,spec.limit))*100;return spec.limit===1?(count?`Purchased · ${num(spec.discount*100,0)}% producer cost reduction`:`One-time purchase · ${num(spec.discount*100,0)}% producer cost reduction`):`${count} / ${spec.limit} purchased · cost discount ${num(current,1)}% → ${num(next,1)}%`;}
 const shortcuts:Record<string,Producer>={Digit1:'constant',Numpad1:'constant',Digit2:'linear',Numpad2:'linear',Digit3:'quadratic',Numpad3:'quadratic',Digit4:'factor',Numpad4:'factor',Digit5:'exponent',Numpad5:'exponent'};
-function onGameplayKeydown(event:KeyboardEvent){if(tab.value!=='producers'||event.ctrlKey||event.altKey||event.metaKey||event.shiftKey)return;const target=event.target instanceof Element?event.target:null;if(target?.closest('input,textarea,select,[contenteditable="true"],[role="dialog"],dialog,[aria-modal="true"]'))return;if(event.code==='Space'||event.key===' '){if(event.repeat||target?.closest('button,a,[role="button"]'))return;event.preventDefault();emit('observe');return;}const producer=shortcuts[event.code];if(!producer||!unlocked(s.value,producer)||!preview(s.value,producer).count)return;emit('purchase',producer);}
+function onGameplayKeydown(event:KeyboardEvent){if(tab.value!=='producers'||event.ctrlKey||event.altKey||event.metaKey||event.shiftKey)return;const target=event.target instanceof Element?event.target:null;if(target?.closest('input,textarea,select,[contenteditable="true"],[role="dialog"],dialog,[aria-modal="true"]'))return;if(event.code==='KeyM'&&props.buyMaxUnlocked){event.preventDefault();emit('buymax');return;}if(event.code==='Space'||event.key===' '){if(event.repeat||target?.closest('button,a,[role="button"]'))return;event.preventDefault();emit('observe');return;}const producer=shortcuts[event.code];if(!producer||!unlocked(s.value,producer)||!preview(s.value,producer).count)return;emit('purchase',producer);}
 function fitFormula(){const panel=formulaPanel.value,text=formulaText.value;if(!panel||!text)return;text.style.fontSize='';const available=Math.max(0,panel.clientWidth-12);text.style.whiteSpace='nowrap';text.style.overflowWrap='normal';const natural=text.scrollWidth;text.style.whiteSpace='';text.style.overflowWrap='';if(natural>available&&available>0){const current=Number.parseFloat(getComputedStyle(text).fontSize);text.style.fontSize=`${Math.max(12,current*(available/natural)*.96)}px`;}}
 onMounted(()=>{window.addEventListener('keydown',onGameplayKeydown);window.addEventListener('resize',fitFormula);void nextTick(fitFormula);});
 watch(()=>props.revision,()=>void nextTick(fitFormula));
 onBeforeUnmount(()=>{window.removeEventListener('keydown',onGameplayKeydown);window.removeEventListener('resize',fitFormula);});
-function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expression progress, including Units, producers, discoveries, and upgrades. You will receive 1 Proof.'))return;emit('purchase','proof');}
+function buyPrestige(){if(!window.confirm('Prestige for '+prestigeReward(props.state)+' Proof(s)? This resets Expression progress, including Units, producers, discoveries, and upgrades.'))return;emit('purchase','proof');}
 </script>
 <template>
 <div class="expression-screen celestial">
@@ -63,7 +63,7 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
  <button class="clicker" aria-label="Generate one Unit" @click="emit('observe')"><span>+1</span><small>UNIT</small></button>
  <p class="click-hint">Tap Space or click to generate 1 Unit</p>
  <nav class="tabs" aria-label="Expression sections"><button v-for="name in ['producers','upgrades'] as const" :key="name" :class="{selected:tab===name}" @click="tab=name">{{name}}</button></nav>
- <section v-if="tab==='producers'" class="cards producers">
+ <section v-if="tab==='producers'" class="cards producers"><button v-if="buyMaxUnlocked" class="buy-button buy-max" @click="emit('buymax')">Buy Max · M</button>
   <article v-for="id in producerIds" :key="id" v-show="unlocked(state,id)" class="producer card" :class="{'purchased-cell':producerPurchases(id)>0}">
    <small>PRODUCER</small><h3>{{config.producers[id].name}}</h3>
    <p v-if="id==='factor'">Owned · {{num(state.owned.factor-1,0)}} · Factor {{num(state.owned.factor,0)}}×</p><p v-else-if="id==='exponent'">Owned · {{num(state.purchases.exponent,0)}} · Effective Exponent {{num(d.exponent,5)}}</p><p v-else>Owned · {{num(state.owned[id],0)}}</p>
@@ -81,7 +81,7 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
   <article class="card"><h2>Efficiency</h2><p v-for="id in efficiencyIds.filter(id=>unlocked(state,config.efficiency[id].producer))" :key="id" class="upgrade-row" :class="{'purchased-cell':state.efficiencies[config.efficiency[id].producer]>=efficiencyLimit(id)}"><span><strong>{{upgradeName(id)}}</strong><small>{{efficiencyText(id)}}</small></span><button v-if="state.efficiencies[config.efficiency[id].producer]>=efficiencyLimit(id)" disabled>Purchased</button><button v-else class="buy-button" :disabled="!canBuy(id)" @click="emit('purchase',id)">Buy · {{fmt(upgradeCost(id))}} Units</button></p></article>
  </section>
  <section v-if="nextDiscovery" class="objective discovery"><span>NEXT DISCOVERY</span><h2>{{config.discoveries[nextDiscovery].name}}</h2><p>{{config.discoveries[nextDiscovery].description}}</p><p><strong>Cost · {{fmt(amount(config.discoveries[nextDiscovery].cost))}} Units</strong> · Current balance · {{fmtBalance(state.balance)}}</p><progress max="100" :value="discoveryProgress"></progress><p>{{discoveryProgress.toFixed(1)}}% affordable</p><button class="buy-button" :disabled="!preview(state,nextDiscovery).count" @click="emit('purchase',nextDiscovery)">Discover · {{fmt(amount(config.discoveries[nextDiscovery].cost))}} Units</button></section>
- <section v-else-if="prestigeReady&&!state.proofAwarded" class="objective discovery"><span>EXPRESSION PRESTIGE</span><h2>Discover Proof</h2><p>Spend {{fmt(amount(config.prestige.cost))}} Units to reset Expression and discover {{config.prestige.reward}} Proof.</p><p>{{fmtBalance(state.balance)}} / {{fmt(amount(config.prestige.cost))}} Units</p><progress max="100" :value="Math.min(100,Number(state.balance*100n/amount(config.prestige.cost)))"></progress><button class="buy-button" :disabled="!preview(state,'proof').count" @click="buyPrestige">Discover Proof · {{fmt(amount(config.prestige.cost))}} Units</button></section>
+ <section v-else-if="prestigeReady" class="objective discovery"><span>EXPRESSION PRESTIGE</span><h2>{{state.proof.prestiges===0?'Discover Proof':'Prestige for Proofs'}}</h2><p>Reset Expression at {{fmt(amount(config.prestige.cost))}} Units · Current reward {{prestigeReward(state)}} Proof{{prestigeReward(state)===1?'':'s'}}.</p><p>{{fmtBalance(state.balance)}} / {{fmt(amount(config.prestige.cost))}} Units</p><progress max="100" :value="Math.min(100,Number(state.balance*100n/amount(config.prestige.cost)))"></progress><button class="buy-button" :disabled="!preview(state,'proof').count" @click="buyPrestige">Discover Proof · {{fmt(amount(config.prestige.cost))}} Units</button></section>
  <footer class="version">{{gameVersion}}</footer>
 </div></template>
 <style scoped>

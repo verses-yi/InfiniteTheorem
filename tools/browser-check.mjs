@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'vite';
 import {chromium} from 'playwright';
+import {fresh,amount} from '../engine/game.ts';
+import {defaults,encode} from '../src/save.ts';
 
 const port=Number(process.env.BROWSER_PORT??4174),origin=`http://localhost:${port}`;
 const server=await createServer({server:{host:'localhost',port,strictPort:true}});
@@ -19,7 +21,7 @@ try{
   await page.getByRole('button',{name:'Begin Discovery'}).click();
   await page.getByText('AVAILABLE UNITS').waitFor();
   assert.equal(await page.getByRole('button',{name:'Generate one Unit'}).isEnabled(),true);
-  assert.equal(await page.getByText('v0.01 (Pre-Alpha)').count(),1);
+  assert.equal(await page.getByText('v0.02 — Proof').count(),1);
   assert.equal(await page.getByText('Infinite Theorem',{exact:true}).count(),1);
   assert.equal(await page.locator('.brand .celestial-mark svg').count(),1);
   assert.equal(await page.locator('.brand .orbit').count(),2);
@@ -188,9 +190,11 @@ try{
   await legacyPage.getByText(/preserved in a legacy backup/).waitFor();
   await legacyPage.getByRole('button',{name:'Begin Discovery'}).click();
   const preserved=await legacyPage.evaluate(k=>({current:JSON.parse(localStorage.getItem(k)),legacy:localStorage.getItem(k+':legacy-backup')}),key);
-  assert.equal(preserved.current.version,4);
+  assert.equal(preserved.current.version,5);
   assert(preserved.legacy,'the pre-rebalance save must stay recoverable');
   await legacyContext.close();
+
+  const proofContext=await browser.newContext({viewport:{width:1280,height:900}}),proofPage=await proofContext.newPage();proofPage.on('pageerror',e=>errors.push(e.message));const proofState=fresh();proofState.proofUnlocked=proofState.proofAwarded=true;proofState.proofs=10;proofState.proof.spent=10;proofState.proof.lifetimeEarned=10;proofState.proof.cycleEarned=1;proofState.proof.prestiges=1;proofState.proof.upgrades=['buy-max','automation','reasoning'];proofState.proof.discoveries=['amgm','weighted'];proofState.proof.knowledge=100;proofState.balance=proofState.lifetime=amount(1000);const proofSave=encode(proofState,defaults,true);await proofPage.addInitScript(({k,v})=>localStorage.setItem(k,v),{k:key,v:proofSave});await proofPage.goto(origin);await proofPage.getByRole('button',{name:'Proof',exact:true}).click();await proofPage.getByRole('button',{name:/theorems/i}).click();await proofPage.getByText('Maximum Product · AM–GM').waitFor();await proofPage.getByRole('button',{name:/capacity · 0 · 10 K/}).click();const proofKnowledge=await proofPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).state.proof.knowledge,key);assert(proofKnowledge>=90&&proofKnowledge<100,'Knowledge upgrade spends currency while idle generation continues');await proofPage.getByRole('button',{name:'Expression',exact:true}).click();await proofPage.getByRole('button',{name:/Buy Max/}).click();assert((await proofPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).state.owned.constant,key))>0,'manual Buy Max purchases using producer logic');await proofPage.getByRole('button',{name:'Proof',exact:true}).click();await proofPage.getByRole('button',{name:/automation/i}).click();await proofPage.getByRole('button',{name:'Off',exact:true}).first().click();assert.equal((await proofPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).state.proof.automation.constant,key)),true);await proofContext.close();
   assert.deepEqual(errors,[]);
-  console.log('Browser checks passed: keyboard and mouse parity, numpad/held/locked/modifier contexts, whole balance display, exponent summary, isolated profiles and touch layout.');
+  console.log('Browser checks passed: keyboard and mouse parity, numpad/held/locked/modifier contexts, whole balance display, exponent summary, isolated profiles, Proof systems, Buy Max, automation, save migration and touch layout.');
 }finally{await browser?.close();await server.close();}

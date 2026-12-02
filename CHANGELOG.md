@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.02 — Proof (Pre-Alpha)
+
+- Added repeatable Expression-to-Proof prestige with first-prestige guarantee, cycle production bonus, and a Proof upgrade track.
+- Added manually activated Buy Max and per-producer automation with pause controls.
+- Added persistent Knowledge from Maximum Product, weighted optimization, guided equivalence/proof construction, six restricted Challenges, and the Algebra transition.
+- Migrated compatible v0.01 Expression saves to save schema v5; schema version remains separate from the public game version.
+- Added isolated Proof developer testing and a Proof progression guide.
+- Preserved the existing Celestial Mathematics interface and Expression economy.
+
 ## v0.01 (Pre-Alpha)
 
 - Replaced Expression progression with the first playable clicker economy.

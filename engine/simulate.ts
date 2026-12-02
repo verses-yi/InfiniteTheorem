@@ -92,9 +92,9 @@ function nextPlayerAction(time:number,strategy:Strategy){
   return phase<window?time+strategy.actionIntervalMs:time+(period-phase)+strategy.actionIntervalMs;
 }
 function percentiles(values:number[]){if(!values.length)return {median:null,p90:null,p95:null};const sorted=[...values].sort((a,b)=>a-b),at=(q:number)=>sorted[Math.min(sorted.length-1,Math.ceil(q*sorted.length)-1)];return {median:round(at(.5)),p90:round(at(.9)),p95:round(at(.95))};}
-function simulation(strategy:Strategy){
+function simulation(strategy:Strategy,manualClickIntervalMs:number|null=null){
   const s=fresh(),decisionTimes:number[]=[],meaningfulTimes:number[]=[],meaningfulIds:string[]=[],purchaseIntervals:number[]=[],meaningfulWaits:number[]=[],discoveryTimes:Record<string,number>={};
-  let nextClick=CLICK_INTERVAL_MS,clicks=0,nextAction=nextPlayerAction(0,strategy),lastTime=0,previousMeaningfulAvailable=false,meaningfulWaitStart:number|null=0,mandatoryMs=0,voluntaryMs=0,guard=0;
+  let nextClick=manualClickIntervalMs??CLICK_INTERVAL_MS,clicks=0,nextAction=nextPlayerAction(0,strategy),lastTime=0,previousMeaningfulAvailable=false,meaningfulWaitStart:number|null=0,mandatoryMs=0,voluntaryMs=0,guard=0;
   const actionCatalog=(state=s)=>candidates(state,strategy);
   const nearestAffordableMeaningfulMs=(list:Candidate[],rate:number)=>{
     if(rate<=0)return Infinity;let nearest=Infinity;
@@ -112,7 +112,7 @@ function simulation(strategy:Strategy){
     const elapsed=eventTime-s.time;
     if(previousMeaningfulAvailable)voluntaryMs+=elapsed;else mandatoryMs+=elapsed;
     advance(s,elapsed);lastTime=s.time;
-    if(s.time===nextClick&&clicks<5){click(s);clicks++;nextClick=clicks<5?nextClick+CLICK_INTERVAL_MS:Infinity;}
+    if(s.time===nextClick){click(s);clicks++;nextClick=manualClickIntervalMs===null?(clicks<5?nextClick+CLICK_INTERVAL_MS:Infinity):nextClick+manualClickIntervalMs;}
     if(s.time===nextAction){decisionTimes.push(s.time);list=actionCatalog();const available=list.filter(item=>item.affordable);if(available.length){
         const best=chooseAction(available,strategy,s);
         if(best){const purchased=buy(s,preview(s,best.id));if(purchased){if(best.kind==='discovery')discoveryTimes[String(best.id)]=s.time;if(best.meaningful){if(meaningfulTimes.length)purchaseIntervals.push((s.time-meaningfulTimes.at(-1)!)/1000);meaningfulTimes.push(s.time);meaningfulIds.push(String(best.id));}}}
@@ -128,10 +128,10 @@ function simulation(strategy:Strategy){
   const elapsed=s.time,lastMeaningful=meaningfulTimes.at(-1)??0,rate=derived(s).rate;
   const noMeaningfulAt=[10,15,30,60].map(seconds=>({seconds,count:meaningfulWaits.filter(ms=>ms>seconds*1000).length}));
   const eventCounts:Record<string,number>={};for(const e of s.events){if(e.kind==='purchase')eventCounts[e.id]=(eventCounts[e.id]??0)+1;}
-  return {strategy:strategy.id,strategyLabel:strategy.label,assumptions:strategy.notes,completed:s.proofs>0,elapsedMs:elapsed,completionMinutes:round(elapsed/60_000),clicks,actions:decisionTimes.length,engineEvents:s.events.length,owned:s.owned,purchases:s.purchases,amplifications:s.amplifications,doublings:[...s.doublings],efficiencies:s.efficiencies,discoveryTimesMs:discoveryTimes,discoveryTimesMinutes:Object.fromEntries(Object.entries(discoveryTimes).map(([k,v])=>[k,round(v/60_000)])),purchaseCounts:eventCounts,meaningfulPurchaseCount:meaningfulTimes.length,meaningfulPurchaseIntervalsSeconds:percentiles(purchaseIntervals),longestMeaningfulPurchaseGapSeconds:meaningfulTimes.length>1?round(Math.max(...purchaseIntervals)):null,mandatoryWaitMs:mandatoryMs,mandatoryWaitPercent:elapsed?round(mandatoryMs/elapsed*100,1):0,voluntaryActionAvailableMs:voluntaryMs,voluntaryActionAvailablePercent:elapsed?round(voluntaryMs/elapsed*100,1):0,longestMandatoryWaitSeconds:round(Math.max(0,...meaningfulWaits)/1000),mandatoryWaitPeriods:meaningfulWaits.length,mandatoryWaitsOver:noMeaningfulAt,finalIdleToProofSeconds:round((elapsed-lastMeaningful)/1000),finalRate:round(rate),finalBalance:units(s.balance),completedAtProof:s.proofs>0};
+  return {strategy:strategy.id,strategyLabel:strategy.label,assumptions:strategy.notes,manualClickIntervalMs,manualClicksPerSecond:manualClickIntervalMs===null?null:round(1000/manualClickIntervalMs,2),completed:s.proofs>0,elapsedMs:elapsed,completionMinutes:round(elapsed/60_000),clicks,actions:decisionTimes.length,engineEvents:s.events.length,owned:s.owned,purchases:s.purchases,amplifications:s.amplifications,doublings:[...s.doublings],efficiencies:s.efficiencies,discoveryTimesMs:discoveryTimes,discoveryTimesMinutes:Object.fromEntries(Object.entries(discoveryTimes).map(([k,v])=>[k,round(v/60_000)])),purchaseCounts:eventCounts,meaningfulPurchaseCount:meaningfulTimes.length,meaningfulPurchaseIntervalsSeconds:percentiles(purchaseIntervals),longestMeaningfulPurchaseGapSeconds:meaningfulTimes.length>1?round(Math.max(...purchaseIntervals)):null,mandatoryWaitMs:mandatoryMs,mandatoryWaitPercent:elapsed?round(mandatoryMs/elapsed*100,1):0,voluntaryActionAvailableMs:voluntaryMs,voluntaryActionAvailablePercent:elapsed?round(voluntaryMs/elapsed*100,1):0,longestMandatoryWaitSeconds:round(Math.max(0,...meaningfulWaits)/1000),mandatoryWaitPeriods:meaningfulWaits.length,mandatoryWaitsOver:noMeaningfulAt,finalIdleToProofSeconds:round((elapsed-lastMeaningful)/1000),finalRate:round(rate),finalBalance:units(s.balance),completedAtProof:s.proofs>0};
 }
 
-function runProfile(profile:EconomyConfiguration,subset:Strategy[]){const previous=config;activateConfiguration(profile);try{return subset.map(strategy=>simulation(strategy));}finally{activateConfiguration(previous);}}
+function runProfile(profile:EconomyConfiguration,subset:Strategy[],manualClickIntervalMs:number|null=null){const previous=config;activateConfiguration(profile);try{return subset.map(strategy=>simulation(strategy,manualClickIntervalMs));}finally{activateConfiguration(previous);}}
 function candidateScore(result:ReturnType<typeof simulation>){return result.mandatoryWaitPercent*10+(result.longestMandatoryWaitSeconds??MAX_MS/1000)*.35+(result.completionMinutes??10_000)*.08+(result.meaningfulPurchaseIntervalsSeconds.p95??0)*.25;}
 function candidatePacingScore(result:ReturnType<typeof simulation>){
   // Exploratory score that penalizes runaway click volume and implausibly short clears.
@@ -174,9 +174,29 @@ export function simulateAll(){
   return {generatedAt:new Date().toISOString(),publicGameVersion:initial.gameVersion,methodology:{engine:'same engine/game.ts preview, buy, advance, derived, price and content.ts configuration as the playable app',maxRunHours:MAX_MS/3_600_000,openingManualClicks:{count:5,intervalMs:CLICK_INTERVAL_MS,ratePerSecond:1000/CLICK_INTERVAL_MS},meaningfulPurchaseRule:'A meaningful purchase is a discovery, Proof, a positive production increase at least 1% of current rate or with <=25s payback, or an Efficiency purchase that saves at least half its cost on the next producer.',idleRule:'Mandatory wait counts only when no meaningful purchase is affordable; time when a meaningful purchase is available but the strategy does not act is tracked separately.',exploratoryPacingLens:'A second exploratory ranking penalizes clears under 15 minutes and more than 150 total purchases. This is a diagnostic, not an automatic balance decision.',simulationAssumptions:strategies.map(({id,label,actionIntervalMs,mode,burstPeriodMs,burstWindowMs,notes})=>({id,label,keypressesPerSecond:round(1000/actionIntervalMs,2),actionIntervalMs,mode,burstPeriodMs,burstWindowMs,notes})),limitations:['Heuristic strategies are deterministic behavioral models, not observed humans.','Strategy priorities are simplified; results measure broad pacing and are not predictive of player choices.','The 1%/25-second meaningful-action threshold is a declared heuristic and affects idle percentages.','Keypress intervals model one manual purchase action; they do not assume automated purchasing.','The initial playtest economy is the deployed default. Simulation candidates are developer-only and are not selected as the player default.']},configurationComparison:comparison,parameterSweep:{grid:{amplificationMultipliers:[1.25,1.4,1.5,1.6,1.75,2],amplificationCostScaling:[1.75,2,2.25,2.5,2.75,3,4],efficiencyDiscounts:[.15,.25,.4],runs:sweep.length},topConfigurations:sweep.slice(0,10).map(x=>({label:x.profile.label,score:round(x.score,2),configuration:profileSummary(x.profile,[x.result])})),targetedRefinement:{evaluated:refinements.length,best:refinements.slice(0,6).map(x=>({label:x.profile.label,score:round(x.score,2),strategyResults:[x.result]}))},pacingCandidates:pacingSweep.slice(0,6).map(x=>({label:x.profile.label,score:round(candidatePacingScore(x.result),2),configuration:profileSummary(x.profile,[x.result])}))},finalistConfigurations:finalistResults};
 }
 
+export function simulateEfficiencyClickComparison(){
+  const base=economyConfigs['initial-playtest'];
+  const clickScenarios=[{id:'opening-only',label:'Five opening clicks only',interval:null},{id:'continuous-1-click-sec',label:'Continuous manual clicking at 1/sec',interval:1000},{id:'continuous-2-clicks-sec',label:'Continuous manual clicking at 2/sec',interval:500},{id:'continuous-4-clicks-sec',label:'Continuous manual clicking at 4/sec',interval:250}];
+  const results=[];
+  for(const discount of [.25,.5]){
+    const profile=structuredClone(base);profile.label=`Efficiency ${Math.round(discount*100)}%`;
+    for(const id of efficiencyIds)profile.efficiency[id].discount=discount;
+    for(const scenario of clickScenarios){
+      const result=runProfile(profile,[strategies[0]],scenario.interval)[0];
+      results.push({efficiencyDiscount:discount,scenario:scenario.id,scenarioLabel:scenario.label,result});
+    }
+  }
+  return {publicGameVersion:base.gameVersion,productionEconomy:'initial-playtest',runs:results,assumptions:['All five one-time producer efficiency discounts are changed together from 25% to 50%; all other game values remain the same.','The opening-only case preserves the prior five clicks at 250 ms intervals.','Continuous tap scenarios model one intentional +1 Unit click every 500 ms or 250 ms from the start until first Proof; this is an upper-bound input pattern that ignores fatigue and breaks.','Purchase decisions remain the efficient-active strategy at 450 ms intervals.','The simulator runs the same game engine and does not modify the playable economy.']};
+}
+
+export function simulateBasicFirstProof(){
+  const result=runProfile(economyConfigs['initial-playtest'],[strategies[0]])[0];
+  return {scope:'fresh Expression save through first Proof prestige',simulationModel:result,engine:'same preview/buy/advance/click and current initial-playtest configuration used by the game'};
+}
+
 if(process.argv[1]?.endsWith('simulate.ts')){
-  const result=simulateAll();mkdirSync('results',{recursive:true});writeFileSync('results/active-progression-v0.01.json',JSON.stringify(result,null,2));
+  const result=simulateAll();mkdirSync('results',{recursive:true});writeFileSync('results/active-progression-v0.02-proof.json',JSON.stringify(result,null,2));
   console.log('Progression comparison (same engine; sub-25m run cap is 12h virtual time)');
   for(const profile of result.configurationComparison){const efficient=profile.strategyResults.find(x=>x.strategy==='efficient-active')!,casual=profile.strategyResults.find(x=>x.strategy==='casual-active')!;console.log(`${profile.label.padEnd(48)} efficient ${String(efficient.completionMinutes??'—').padStart(6)} min · mandatory ${String(efficient.mandatoryWaitPercent).padStart(5)}%/${String(efficient.longestMandatoryWaitSeconds).padStart(6)}s · casual ${String(casual.completionMinutes??'—').padStart(6)} min · ${casual.mandatoryWaitPercent}% mandatory`);}
-  console.log(`Grid: ${result.parameterSweep.grid.runs} configs; targeted candidates: ${result.parameterSweep.targetedRefinement.evaluated}. Detailed results: results/active-progression-v0.01.json`);
+  console.log(`Grid: ${result.parameterSweep.grid.runs} configs; targeted candidates: ${result.parameterSweep.targetedRefinement.evaluated}. Detailed results: results/active-progression-v0.02-proof.json`);
 }

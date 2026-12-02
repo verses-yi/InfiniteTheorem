@@ -10,8 +10,9 @@ type ProducerSpec = {name:string;baseCost:number;growth:number;contribution:numb
 type DiscoverySpec = {name:string;cost:number;description:string;prerequisite:Discovery|null;producer:Producer};
 type AmplificationSpec = {name:string;baseCost:number;growth:number;producer:Producer;multiplier:number;prerequisite?:Amplification};
 type EfficiencySpec = {name:string;baseCost:number;growth:number;discount:number;limit:number;producer:Producer};
+export const GAME_VERSION='v0.02 — Proof' as const;
 export type EconomyConfiguration = {
-  gameVersion:'v0.01 (Pre-Alpha)'; id:ConfigurationId; label:string; legacyUpgrades:boolean;
+  gameVersion:typeof GAME_VERSION; id:ConfigurationId; label:string; legacyUpgrades:boolean;
   producers:Record<Producer,ProducerSpec>; discoveries:Record<Discovery,DiscoverySpec>;
   amplification:Record<Amplification,AmplificationSpec>; doubling:Record<Doubling,{name:string;cost:number;producer:Producer;multiplier:number;prerequisite:Amplification}>;
   efficiency:Record<Efficiency,EfficiencySpec>; exponent:{start:number;ceiling:number;groupSize:number;firstIncrease:number;decay:number};
@@ -45,7 +46,7 @@ const doubling:EconomyConfiguration['doubling']={
   quadraticDoubling:{name:'Quadratic Doubling',cost:250_000,producer:'quadratic',multiplier:2,prerequisite:'quadraticAmplification'},
 };
 const profile=(id:ConfigurationId,label:string,options:Partial<Pick<EconomyConfiguration,'producers'|'discoveries'|'amplification'|'efficiency'|'legacyUpgrades'>>={}):EconomyConfiguration=>({
-  gameVersion:'v0.01 (Pre-Alpha)',id,label,legacyUpgrades:options.legacyUpgrades??false,
+  gameVersion:GAME_VERSION,id,label,legacyUpgrades:options.legacyUpgrades??false,
   producers:options.producers??producerBase,
   discoveries:options.discoveries??discoveryBase,
   amplification:options.amplification??{
