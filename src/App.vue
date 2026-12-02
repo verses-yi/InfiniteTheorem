@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed, defineAsyncComponent, ref} from 'vue';
 import {amount, derived} from '../engine/game.ts';
-import {fragments, knowledge, laws, opening} from '../engine/content.ts';
+import {discoveryCopy, knowledge, laws, opening} from '../engine/content.ts';
 import {createController} from './controller.ts';
 import VariableCard from './VariableCard.vue';
 import ExpressionScreen from './ExpressionScreen.vue';
@@ -36,23 +36,10 @@ const formula = computed(() => {
 });
 const objective = computed(() => {
   const s = state.value;
-  const [a,b,p,c,last] = s.config.gates;
-  const [aNeed,bNeed,cNeed,lastNeed] = s.config.required;
-  const d = s.discovered;
-  const requirements=(...items:{label:string;met:boolean}[])=>items;
-  const level=(id:'a'|'b'|'c',need:number,label=`Variable ${id}`)=>({label:`${label} level: ${s.levels[id]} / ${need}${id==='b'?' · effective value '+number(derived(s).b):''}`,met:s.levels[id]>=need});
-  const run=(need:number)=>({label:`Run Units produced: ${exact(s.run)} / ${exact(amount(need))}`,met:s.run>=amount(need)});
-  const theorem=(id:number,name:string)=>({label:`${name} discovered`,met:d.has(id)});
-  if (!d.has(1)) return {title:'Discover Additive Harmony',summary:'Build the first term of your expression. Each requirement below must be met.',requirements:requirements(theorem(0,'The Origin'),level('a',aNeed),run(a)),next:'Buy Variable a levels in the Variables tab. The Origin is discovered automatically when a reaches level 1.'};
-  if (!d.has(2)) return {title:'Discover Multiplicative Synergy',summary:'Variable b adds to your expression, and the product of a and b further increases production.',requirements:requirements(theorem(1,'Additive Harmony'),level('b',bNeed),run(b)),next:s.levels.b>=bNeed&&s.run>=amount(b)?'Requirements met. Multiplicative Synergy will be discovered automatically.':'Raise Variable b in the Variables tab and keep producing Run Units.'};
-  if (!d.has(4)) return {title:'Discover Exponential Growth',summary:'Unlock Variable c to apply a power to the full expression.',requirements:requirements(theorem(2,'Multiplicative Synergy'),level('b',cNeed),run(c)),next:'Keep raising Variable b and producing Run Units; Variable c unlocks when this theorem is discovered.'};
-  if (!d.has(5)) return {title:'Discover Convergent Measure',summary:'Strengthen the expression with Variable c and the Convergent Terms upgrade.',requirements:requirements(theorem(4,'Exponential Growth'),level('c',lastNeed),run(last),{label:'Convergent Terms upgrade purchased',met:s.upgrades.has('C05')}),next:'Raise Variable c, produce Run Units, and purchase Convergent Terms in the Upgrades tab.'};
-  if (!s.completion) {
-    const proofRequirements=requirements(run(s.config.goal),{label:`Theorems discovered: ${d.size} / 6`,met:d.size>=6});
-    if(!d.has(3))proofRequirements.push({label:`Mathematical Preservation: ${exact(s.lifetime)} / ${exact(amount(p))} Lifetime Units and ${s.upgrades.size} / 2 upgrades`,met:s.lifetime>=amount(p)&&s.upgrades.size>=2});
-    return {title:'Complete Expression and reach First Proof eligibility',summary:'Finish the discovery of this layer by meeting every requirement below.',requirements:proofRequirements,next:'When these requirements are met, this layer is complete and First Proof eligibility is recorded.'};
-  }
-  return null;
+  const next=['foundation','effA','addition','coefficients','effB','summation','multiplication','autoA','distribution','effC','autoB','exponentiation','autoBulk','mastery'].findIndex(id=>!s.milestones.has(id));
+  const index=next<0?13:next;
+  const target=[0,25,400,600,2500,8000,20000,50000,150000,400000,1000000,2000000,4000000,7000000][index];
+  return {title:index===13?'Expression Mastery':laws[index],summary:index===13?'Expression is complete.':'Reach the next Units milestone to discover the next mathematical relationship.',requirements:[{label:`Available Units: ${fmt(s.balance)} / ${fmt(amount(target))}`,met:s.balance>=amount(target)}],next:s.balance>=amount(target)?'Discovery available.':'Choose variable and upgrade purchases to grow production.'};
 });
 const lastDiscovery = computed(() => state.value.events.findLast(event => event.kind === 'theorem'));
 function download(contents: string, filename: string) {
@@ -111,8 +98,8 @@ function reset() {
       </section>
       <section v-else-if="panel==='journal'" class="card journal">
         <h1>Discovery Journal</h1>
-        <h2>Theorems</h2>
-        <ul><li v-for="i in [...state.discovered]" :key="i"><strong>{{ laws[i] }}</strong> <small>Permanent · {{ duration(state.events.find(e=>e.id==='THM-00'+(i+1))?.time ?? 0) }}</small><p>{{ theoremEffects[i] }}</p></li></ul>
+        <h2>Mathematical Discoveries</h2>
+        <ul><li v-for="i in [...state.discovered]" :key="i"><strong>{{ laws[i] }}</strong> <small>· {{ discoveryCopy[i][0] }}</small><p>{{ discoveryCopy[i][1] }}</p></li></ul>
         <h2>Fragments</h2>
         <article v-for="i in [...state.fragments]" :key="i"><h3>{{ fragments[i][0] }}</h3><p>{{ fragments[i][1] }}</p></article>
         <h2>Knowledge</h2>
@@ -130,7 +117,7 @@ function reset() {
           <button @click="offline=undefined">Dismiss</button>
         </section>
         <section v-if="state.completion && !completionDismissed" class="card completion">
-          <h1>The first Proof awaits</h1>
+          <h1>Expression Mastered</h1>
           <p>You have discovered the fundamental relationships of Expression.</p>
           <p>{{ fragments[6][1] }}</p>
           <div class="actions"><button @click="panel='journal'">Review Discoveries</button><button @click="completionDismissed=true">Continue Observing</button></div>
