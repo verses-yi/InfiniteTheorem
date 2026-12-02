@@ -113,8 +113,9 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
 .tabs{display:flex;gap:6px;margin:8px 0;border-bottom:1px solid var(--border)}
 .tabs button{text-transform:capitalize;padding:.45rem .75rem;min-height:38px}
 .tabs button.selected{color:var(--primary);border-bottom:2px solid var(--accent)}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.producer{margin:0}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
+.producer{display:flex;flex-direction:column;margin:0}
+.producer .buy-button{align-self:flex-start;margin-top:auto}
 .buy-button:not(:disabled){background:#315b45;border-color:#609772;color:#f3fff5}
 .buy-button:not(:disabled):hover{background:#3c7256;border-color:#80b392}
 .purchased-cell{background:linear-gradient(145deg,#39311d,#28263a);border-color:#b99a50;box-shadow:inset 0 0 0 1px #e4ca7830}
@@ -126,8 +127,9 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
 .upgrade-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .upgrade-groups .card{margin:0}
 .upgrade-groups .card:last-child:nth-child(odd){grid-column:1/-1}
-.upgrade-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--border);padding:.45rem 0;margin:.35rem 0}
+.upgrade-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:10px;border-top:1px solid var(--border);padding:.45rem 0;margin:.35rem 0}
 .upgrade-row span{display:grid;gap:2px}
+.upgrade-row button{align-self:end}
 .upgrade-row small{color:var(--muted);line-height:1.35}
 .version{text-align:right;color:var(--muted);font-size:.72rem;letter-spacing:.05em;margin-top:10px}
 .proof{border-color:var(--gold)}
@@ -138,7 +140,7 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
  .resource-total strong,.production-rate strong{font-size:clamp(1.3rem,6vw,1.9rem)}
  .cards,.upgrade-groups{grid-template-columns:1fr}
  .upgrade-groups .card:last-child:nth-child(odd){grid-column:auto}
- .upgrade-row{align-items:flex-start;flex-direction:column;gap:7px}
+ .upgrade-row{grid-template-columns:minmax(0,1fr);gap:7px}
  .upgrade-row button{width:100%}
 }
 </style>

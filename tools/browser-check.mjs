@@ -100,6 +100,8 @@ try{
   for(const [shortcut,id] of [['2','linear'],['3','quadratic'],['4','factor'],['5','exponent']]){
     const before=(await stored()).state.owned[id];await page.keyboard.press(shortcut);assert.equal((await stored()).state.owned[id],before+1,`${shortcut} should purchase ${id}`);
   }
+  const producerButtonGaps=await page.locator('.producer').evaluateAll(cards=>cards.filter(card=>getComputedStyle(card).display!=='none').map(card=>{const button=card.querySelector('.buy-button'),cardRect=card.getBoundingClientRect(),buttonRect=button.getBoundingClientRect();return cardRect.bottom-buttonRect.bottom;}));
+  assert(producerButtonGaps.length>1&&Math.max(...producerButtonGaps)-Math.min(...producerButtonGaps)<1,'producer buy buttons should share a stable bottom inset');
   const beforeHeld=(await stored()).state.owned.linear;
   await page.evaluate(()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'2',code:'Digit2',bubbles:true,repeat:true})));
   assert.equal((await stored()).state.owned.linear,beforeHeld+1,'held producer shortcuts should purchase on key-repeat events');
@@ -160,6 +162,8 @@ try{
   const constantEfficiency=symbolicPage.locator('.upgrade-row').filter({hasText:'Constant Efficiency'});
   assert.match(await constantEfficiency.innerText(),/Purchased · 25% producer cost reduction/);
   assert(await constantEfficiency.evaluate(el=>el.classList.contains('purchased-cell')));
+  const upgradeButtonGaps=await symbolicPage.locator('.upgrade-row').evaluateAll(rows=>rows.map(row=>{const button=row.querySelector('button'),rowRect=row.getBoundingClientRect(),buttonRect=button.getBoundingClientRect();return rowRect.bottom-buttonRect.bottom;}));
+  assert(upgradeButtonGaps.length>1&&Math.max(...upgradeButtonGaps)-Math.min(...upgradeButtonGaps)<1,'upgrade buttons should sit at the bottom of their rows');
   const constantAmplification=symbolicPage.locator('.upgrade-row').filter({hasText:'Constant Amplification'});
   assert.equal(await constantAmplification.evaluate(el=>el.classList.contains('purchased-cell')),false,'repeatable upgrades must not show as fully purchased');
   await symbolicPage.getByRole('button',{name:'Settings'}).click();
