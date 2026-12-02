@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {computed,onBeforeUnmount,onMounted,ref} from 'vue';
+import {computed,nextTick,onBeforeUnmount,onMounted,ref,watch} from 'vue';
 import {amplificationIds,config,discoveryIds,doublingIds,efficiencyIds,producerIds} from '../engine/content.ts';
 import type {Discovery,Producer,Upgrade} from '../engine/content.ts';
 import {amplificationMultiplier,amount,derived,efficiencyPrice,expressionParts,exponentValue,preview,price,unlocked,unlockedDiscoveries} from '../engine/game.ts';
@@ -9,6 +9,8 @@ import {formatUnits} from './format.ts';
 const props=defineProps<{state:State;revision:number;notation:'compact'|'standard'|'scientific';gameVersion:string}>();
 const emit=defineEmits<{purchase:[id:Producer|Discovery|Upgrade|'proof'];observe:[]}>();
 const tab=ref<'producers'|'upgrades'>('producers');
+const formulaPanel=ref<HTMLElement|null>(null);
+const formulaText=ref<HTMLElement|null>(null);
 // Return a fresh snapshot when the revision changes so computed production
 // values invalidate even though the controller keeps the same state object.
 const s=computed(()=>{void props.revision;return {...props.state};});
@@ -43,8 +45,10 @@ function efficiencyLimit(id:Upgrade){return config.efficiency[id as keyof typeof
 function efficiencyText(id:Upgrade){const spec=config.efficiency[id as keyof typeof config.efficiency],count=s.value.efficiencies[spec.producer],current=(1-(1-spec.discount)**count)*100,next=(1-(1-spec.discount)**Math.min(count+1,spec.limit))*100;return spec.limit===1?(count?`Purchased · ${num(spec.discount*100,0)}% producer cost reduction`:`One-time purchase · ${num(spec.discount*100,0)}% producer cost reduction`):`${count} / ${spec.limit} purchased · cost discount ${num(current,1)}% → ${num(next,1)}%`;}
 const shortcuts:Record<string,Producer>={Digit1:'constant',Numpad1:'constant',Digit2:'linear',Numpad2:'linear',Digit3:'quadratic',Numpad3:'quadratic',Digit4:'factor',Numpad4:'factor',Digit5:'exponent',Numpad5:'exponent'};
 function onGameplayKeydown(event:KeyboardEvent){if(tab.value!=='producers'||event.ctrlKey||event.altKey||event.metaKey||event.shiftKey)return;const target=event.target instanceof Element?event.target:null;if(target?.closest('input,textarea,select,[contenteditable="true"],[role="dialog"],dialog,[aria-modal="true"]'))return;if(event.code==='Space'||event.key===' '){if(event.repeat||target?.closest('button,a,[role="button"]'))return;event.preventDefault();emit('observe');return;}const producer=shortcuts[event.code];if(!producer||!unlocked(s.value,producer)||!preview(s.value,producer).count)return;emit('purchase',producer);}
-onMounted(()=>window.addEventListener('keydown',onGameplayKeydown));
-onBeforeUnmount(()=>window.removeEventListener('keydown',onGameplayKeydown));
+function fitFormula(){const panel=formulaPanel.value,text=formulaText.value;if(!panel||!text)return;text.style.fontSize='';const available=Math.max(0,panel.clientWidth-12);text.style.whiteSpace='nowrap';text.style.overflowWrap='normal';const natural=text.scrollWidth;text.style.whiteSpace='';text.style.overflowWrap='';if(natural>available&&available>0){const current=Number.parseFloat(getComputedStyle(text).fontSize);text.style.fontSize=`${Math.max(12,current*(available/natural)*.96)}px`;}}
+onMounted(()=>{window.addEventListener('keydown',onGameplayKeydown);window.addEventListener('resize',fitFormula);void nextTick(fitFormula);});
+watch(()=>props.revision,()=>void nextTick(fitFormula));
+onBeforeUnmount(()=>{window.removeEventListener('keydown',onGameplayKeydown);window.removeEventListener('resize',fitFormula);});
 function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expression progress, including Units, producers, discoveries, and upgrades. You will receive 1 Proof.'))return;emit('purchase','proof');}
 </script>
 <template>
@@ -53,7 +57,7 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
  <section class="resource-panel">
   <div class="resource-total"><span>AVAILABLE UNITS</span><strong>{{fmtBalance(state.balance)}}</strong></div>
   <div class="production-rate"><span>UNITS PER SECOND</span><strong>{{rate}} <small>U/s</small></strong></div>
-  <div class="formula-panel"><span>CURRENT EXPRESSION</span><p class="symbolic-expression"><strong>U = </strong><template v-if="symbolic.factor!==null"><span>{{num(symbolic.factor,0)}}</span><sup v-if="symbolic.exponent!==null">{{num(symbolic.exponent,5)}}</sup><span>(</span></template><template v-if="symbolic.terms.length"><template v-for="(term,index) in symbolic.terms" :key="term.degree"><span v-if="index"> + </span><span v-if="term.degree===0||term.coefficient!==1">{{num(term.coefficient)}}</span><span v-if="term.degree===1">x</span><span v-else-if="term.degree===2">x<sup>2</sup></span></template></template><span v-else>0</span><span v-if="symbolic.factor!==null">)</span></p></div>
+ <div ref="formulaPanel" class="formula-panel"><span>CURRENT EXPRESSION</span><p ref="formulaText" class="symbolic-expression"><strong>U = </strong><template v-if="symbolic.factor!==null"><span>{{num(symbolic.factor,0)}}</span><sup v-if="symbolic.exponent!==null">{{num(symbolic.exponent,5)}}</sup><span>(</span></template><template v-if="symbolic.terms.length"><template v-for="(term,index) in symbolic.terms" :key="term.degree"><span v-if="index"> + </span><span v-if="term.degree===0||term.coefficient!==1">{{num(term.coefficient)}}</span><span v-if="term.degree===1">x</span><span v-else-if="term.degree===2">x<sup>2</sup></span></template></template><span v-else>0</span><span v-if="symbolic.factor!==null">)</span></p></div>
  </section>
  <section v-if="state.proofUnlocked" class="card proof"><span>PROOF DISCOVERED</span><h2>{{state.proofs}} Proof</h2><p>Your first Expression prestige is complete.</p></section>
  <button class="clicker" aria-label="Generate one Unit" @click="emit('observe')"><span>+1</span><small>UNIT</small></button>
@@ -92,8 +96,8 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
 .resource-total strong{color:var(--accent)}
 .production-rate strong{color:var(--mint)}
 .production-rate small{font-size:.75rem}
-.formula-panel{grid-column:1/-1;text-align:center;border-top:1px solid var(--border);padding-top:7px}
-.formula-panel p{font-family:inherit;font-size:clamp(2.35rem,7vw,3.6rem);font-weight:500;color:var(--primary);white-space:nowrap;overflow-x:auto;overflow-y:hidden;margin:.25rem 0;line-height:1.35}
+.formula-panel{grid-column:1/-1;min-width:0;width:100%;text-align:center;border-top:1px solid var(--border);padding-top:7px}
+.formula-panel p{max-width:100%;font-family:inherit;font-size:clamp(1.5rem,4.5vw,2.4rem);font-weight:500;color:var(--primary);white-space:normal;overflow-wrap:anywhere;overflow:visible;margin:.25rem 0;line-height:1.35}
 .symbolic-expression strong{font-weight:500}
 .symbolic-expression sup{font-size:.68em;vertical-align:super;line-height:0}
 .formula-panel>small{font-size:.82rem;color:var(--muted)}
