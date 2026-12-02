@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import {computed, defineAsyncComponent, ref} from 'vue';
-import {amount, derived} from '../engine/game.ts';
+import {derived} from '../engine/game.ts';
 import {discoveryCopy, knowledge, laws, opening} from '../engine/content.ts';
 import {createController} from './controller.ts';
 import VariableCard from './VariableCard.vue';
 import ExpressionScreen from './ExpressionScreen.vue';
 import {duration, formatUnits} from './format.ts';
-import {lessons, theoremEffects} from './copy.ts';
 
 const game = createController();
 const checkpoints = import.meta.env.DEV ? import('./checkpoints.json').then(module => module.default) : Promise.resolve({});
@@ -25,23 +24,6 @@ const panel = ref<'game'|'journal'|'settings'|'developer'>('game');
 const completionDismissed = ref(false);
 const production = computed(() => derived(state.value));
 const fmt = (n: bigint) => formatUnits(n, settings.value.notation);
-const exact = (n: bigint) => formatUnits(n);
-const number = (n: number) => n.toLocaleString('en-US', {maximumFractionDigits: 3});
-const rate = computed(() => new Intl.NumberFormat('en-US', {notation:settings.value.notation, maximumFractionDigits:2}).format(production.value.rate));
-const formula = computed(() => {
-  const {stage,k,q,multiplier} = production.value;
-  const sum = 'a + b + ' + k.toFixed(2) + 'ab';
-  const base = stage === 1 ? 'a' : stage === 2 ? 'a + b' : stage === 3 ? sum : '(' + sum + ')c';
-  return {base, exponent: stage >= 4 ? number(q) : '', multiplier: multiplier !== 1 ? number(multiplier) : ''};
-});
-const objective = computed(() => {
-  const s = state.value;
-  const next=['foundation','effA','addition','coefficients','effB','summation','multiplication','autoA','distribution','effC','autoB','exponentiation','autoBulk','mastery'].findIndex(id=>!s.milestones.has(id));
-  const index=next<0?13:next;
-  const target=[0,25,400,600,2500,8000,20000,50000,150000,400000,1000000,2000000,4000000,7000000][index];
-  return {title:index===13?'Expression Mastery':laws[index],summary:index===13?'Expression is complete.':'Reach the next Units milestone to discover the next mathematical relationship.',requirements:[{label:`Available Units: ${fmt(s.balance)} / ${fmt(amount(target))}`,met:s.balance>=amount(target)}],next:s.balance>=amount(target)?'Discovery available.':'Choose variable and upgrade purchases to grow production.'};
-});
-const lastDiscovery = computed(() => state.value.events.findLast(event => event.kind === 'theorem'));
 function download(contents: string, filename: string) {
   const url = URL.createObjectURL(new Blob([contents], {type:'application/json'}));
   const link = document.createElement('a');
@@ -100,10 +82,10 @@ function reset() {
         <h1>Discovery Journal</h1>
         <h2>Mathematical Discoveries</h2>
         <ul><li v-for="i in [...state.discovered]" :key="i"><strong>{{ laws[i] }}</strong> <small>· {{ discoveryCopy[i][0] }}</small><p>{{ discoveryCopy[i][1] }}</p></li></ul>
-        <h2>Fragments</h2>
-        <article v-for="i in [...state.fragments]" :key="i"><h3>{{ fragments[i][0] }}</h3><p>{{ fragments[i][1] }}</p></article>
+        <h2>Discovery notes</h2>
+        <article v-for="i in [...state.fragments]" :key="i"><h3>{{ discoveryCopy[i][0] }}</h3><p>{{ discoveryCopy[i][1] }}</p></article>
         <h2>Knowledge</h2>
-        <ul><li v-for="i in [...state.knowledge]" :key="i"><strong>{{ knowledge[i] }}</strong><p>{{ lessons[i] }}</p></li></ul>
+        <ul><li v-for="i in [...state.knowledge]" :key="i"><strong>{{ knowledge[i] }}</strong></li></ul>
         <p>Offline production uses your saved expression and credits up to 24 hours per absence.</p>
       </section>
       <component v-else-if="developer && panel==='developer'" :is="DeveloperPanel" :game="game" :production="production" :checkpoint-names="checkpointNames" @load="loadCheckpoint" @reset="reset" @export="download" />
@@ -119,16 +101,10 @@ function reset() {
         <section v-if="state.completion && !completionDismissed" class="card completion">
           <h1>Expression Mastered</h1>
           <p>You have discovered the fundamental relationships of Expression.</p>
-          <p>{{ fragments[6][1] }}</p>
+          <p>{{ discoveryCopy[9][1] }}</p>
           <div class="actions"><button @click="panel='journal'">Review Discoveries</button><button @click="completionDismissed=true">Continue Observing</button></div>
         </section>
         <ExpressionScreen v-if="panel==='game'" :state="state" :revision="state.revision" :notation="settings.notation" @observe="game.observe" @purchase="game.purchase" />
-        <div v-if="panel==='game' && state.levels.a" class="columns">
-          <div class="stack">
-            <section v-if="objective" class="card goal"><span class="goal-label">CURRENT OBJECTIVE</span><h2>{{ objective.title }}</h2><p>{{ objective.summary }}</p><ul class="objective-requirements"><li v-for="requirement in objective.requirements" :key="requirement.label" :class="{met:requirement.met}"><span aria-hidden="true">{{ requirement.met?'✓':'○' }}</span>{{ requirement.label }}</li></ul><p class="goal-next">{{ objective.next }}</p></section>
-            <section v-if="lastDiscovery" class="card discovery" aria-live="polite"><h2>{{ laws[Number(lastDiscovery.id.slice(-1))-1] }}</h2><p>Theorem discovered · {{ theoremEffects[Number(lastDiscovery.id.slice(-1))-1] }}</p></section>
-          </div>
-        </div>
       </template>
     </main>
   </div>
