@@ -29,6 +29,8 @@ function nextRate(id:Producer){const current=derived(s.value);if(id==='factor')r
 function nextProducerBenefit(id:Producer){return num(nextRate(id)-d.value.rate,7);}
 function perProducerRate(id:'constant'|'linear'|'quadratic'){return config.producers[id].contribution*amplificationMultiplier(s.value,id)*d.value.multiplier;}
 function totalProducerRate(id:'constant'|'linear'|'quadratic'){return d.value.contributions[id]*d.value.multiplier;}
+function factorSingleRate(){return nextRate('factor')-d.value.rate;}
+function factorTotalRate(){return d.value.rate-d.value.base;}
 function visibleDiscoveries(){return discoveryIds.filter(id=>s.value.discoveries.has(id)||discoveries.value.includes(id));}
 function visibleAmplifications(){return amplificationIds.filter(id=>{const spec=config.amplification[id as keyof typeof config.amplification];return unlocked(s.value,spec.producer)&&(!spec.prerequisite||s.value.amplifications.has(spec.prerequisite as Upgrade));});}
 function efficiencyLimit(id:Upgrade){return config.efficiency[id as keyof typeof config.efficiency].limit;}
@@ -52,7 +54,7 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
    <small>PRODUCER</small><h3>{{config.producers[id].name}}</h3>
    <p v-if="id==='factor'">Owned · {{num(state.owned.factor-1,0)}} · Factor {{num(state.owned.factor,0)}}×</p><p v-else-if="id==='exponent'">Owned · {{num(state.purchases.exponent,0)}} · Effective Exponent {{num(d.exponent,5)}}</p><p v-else>Owned · {{num(state.owned[id],0)}}</p>
    <template v-if="id==='constant'||id==='linear'||id==='quadratic'"><p>Single production rate · {{num(perProducerRate(id),5)}} Units/sec</p><p>Total from owned · {{num(totalProducerRate(id),5)}} Units/sec</p></template>
-   <template v-else-if="id==='factor'"><p>Global multiplier · {{num(d.multiplier,5)}}× · increases all passive production</p><p>Next purchase production · +{{nextProducerBenefit(id)}} Units/sec</p></template>
+   <template v-else-if="id==='factor'"><p>Single production rate · +{{num(factorSingleRate(),7)}} Units/sec</p><p>Total from owned · +{{num(factorTotalRate(),7)}} Units/sec</p></template>
    <template v-else><p>Next exponent increase · +{{num(exponentStep(state.purchases.exponent),7)}}, current multiplier · {{num(d.multiplier,5)}}×</p><p>Next purchase production · +{{nextProducerBenefit(id)}} Units/sec</p></template>
    <button class="buy-button" :disabled="!producerView(id).purchase.count" @click="emit('purchase',id)">Buy 1 · {{fmt(producerView(id).cost)}} Units</button>
   </article>
@@ -79,9 +81,9 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
 .production-rate strong{color:var(--mint)}
 .production-rate small{font-size:.75rem}
 .formula-panel{grid-column:1/-1;text-align:center;border-top:1px solid var(--border);padding-top:7px}
-.formula-panel p{font:clamp(1.65rem,5vw,2.5rem) Georgia,serif;color:var(--primary);overflow-wrap:anywhere;margin:.25rem 0;line-height:1.25}
+.formula-panel p{font:clamp(2rem,6vw,3.2rem) Georgia,serif;color:var(--primary);overflow-wrap:anywhere;margin:.25rem 0;line-height:1.25}
 .symbolic-expression strong{font-weight:500}
-.symbolic-expression sup{font-size:.58em;vertical-align:super;line-height:0}
+.symbolic-expression sup{font-size:.68em;vertical-align:super;line-height:0}
 .formula-panel>small{font-size:.82rem;color:var(--muted)}
 .objective,.card{padding:12px;background:var(--panel);border:1px solid var(--border);margin:8px 0}
 .objective h2,.card h3{margin:.25rem 0;color:var(--primary);font-family:Georgia,serif}
