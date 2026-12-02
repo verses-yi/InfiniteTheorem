@@ -94,6 +94,7 @@ export const economyConfigs:Record<ConfigurationId,EconomyConfiguration>={
 };
 export let config:EconomyConfiguration=economyConfigs['initial-playtest'];
 export function selectConfiguration(id:ConfigurationId){config=economyConfigs[id];return config;}
+export function activateConfiguration(value:EconomyConfiguration){config=value;return config;}
 
 export const producerIds:Producer[]=['constant','linear','quadratic','factor','exponent'];
 export const discoveryIds:Discovery[]=['linearDiscovery','quadraticDiscovery','distribution','exponentiation'];

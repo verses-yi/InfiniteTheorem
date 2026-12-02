@@ -12,4 +12,5 @@
 - Retained the celestial interface styling and PWA shell.
 - Added the initial v0.01 active-playtest economy: repeatable ×1.5 producer Amplification upgrades with ×2.5 cost scaling and one-time 25% producer Efficiency upgrades.
 - Added single-press producer shortcuts (1–5) and Space generation, including number-pad support, desktop-only indicators, and input/modal safeguards.
+- Producer number shortcuts now repeat purchases while held; Space remains one Unit per press. Scientific notation starts at 1,000,000 Units, and repeatable upgrades no longer look fully purchased. Moved the Space hint into the generation prompt.
 - Displayed spendable Units as whole numbers while retaining fractional production internally; added Exponent owned and production summaries.

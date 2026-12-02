@@ -5,7 +5,7 @@ export function formatUnits(value: bigint, notation: Settings['notation'] = 'sta
   const whole = value / UNIT;
   const decimal = String(value % UNIT).padStart(9, '0').slice(0, 2).replace(/0+$/, '');
   const digits = String(whole);
-  if (whole >= 1000n && notation === 'scientific') return digits[0] + '.' + digits.slice(1, 3) + 'e' + (digits.length - 1);
+  if (whole >= 1_000_000n && notation === 'scientific') return digits[0] + '.' + digits.slice(1, 3) + 'e' + (digits.length - 1);
   if (whole >= 10000n && notation === 'compact') {
     const group = Math.floor((digits.length - 1) / 3);
     const suffix = ['', 'K', 'M', 'B', 'T'][group];

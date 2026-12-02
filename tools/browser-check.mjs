@@ -35,7 +35,8 @@ try{
   await page.keyboard.press('Space');
   assert.equal((await stored()).state.balance,'5000000000');
   assert.equal(await page.locator('.resource-total strong').innerText(),'5','available Units display as whole numbers');
-  assert.equal(await page.locator('.clicker .shortcut-hint').innerText(),'Space');
+  assert.equal(await page.locator('.clicker .shortcut-hint').count(),0);
+  assert.equal(await page.locator('.click-hint').innerText(),'Tap Space or click to generate 1 Unit');
   const keyboardBaseline=await stored();
   await page.keyboard.press('1');
   const keyboardResult=await stored();
@@ -99,6 +100,9 @@ try{
   for(const [shortcut,id] of [['2','linear'],['3','quadratic'],['4','factor'],['5','exponent']]){
     const before=(await stored()).state.owned[id];await page.keyboard.press(shortcut);assert.equal((await stored()).state.owned[id],before+1,`${shortcut} should purchase ${id}`);
   }
+  const beforeHeld=(await stored()).state.owned.linear;
+  await page.evaluate(()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'2',code:'Digit2',bubbles:true,repeat:true})));
+  assert.equal((await stored()).state.owned.linear,beforeHeld+1,'held producer shortcuts should purchase on key-repeat events');
   assert(await page.locator('.objective.discovery').evaluate(el=>el.getBoundingClientRect().top>document.querySelector('.producers').getBoundingClientRect().top));
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -142,12 +146,20 @@ try{
   const constantEfficiency=symbolicPage.locator('.upgrade-row').filter({hasText:'Constant Efficiency'});
   assert.match(await constantEfficiency.innerText(),/Purchased · 25% producer cost reduction/);
   assert(await constantEfficiency.evaluate(el=>el.classList.contains('purchased-cell')));
+  const constantAmplification=symbolicPage.locator('.upgrade-row').filter({hasText:'Constant Amplification'});
+  assert.equal(await constantAmplification.evaluate(el=>el.classList.contains('purchased-cell')),false,'repeatable upgrades must not show as fully purchased');
+  await symbolicPage.getByRole('button',{name:'Settings'}).click();
+  await symbolicPage.getByLabel('Number notation').selectOption('scientific');
+  await symbolicPage.getByRole('button',{name:'Settings'}).click();
+  const balance=symbolicPage.locator('.resource-total strong');
+  assert.equal(await balance.innerText(),'1.00e6');
   await symbolicPage.setViewportSize({width:390,height:844});assert.equal(await symbolicPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
 
   const mobileContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
   const mobilePage=await mobileContext.newPage();mobilePage.on('pageerror',e=>errors.push(e.message));await mobilePage.goto(origin);
   await mobilePage.getByRole('button',{name:'Begin Discovery'}).click();
-  assert.equal(await mobilePage.locator('.clicker .shortcut-hint').evaluate(el=>getComputedStyle(el).display),'none');
+  assert.equal(await mobilePage.locator('.clicker .shortcut-hint').count(),0);
+  assert.equal(await mobilePage.locator('.click-hint').innerText(),'Tap Space or click to generate 1 Unit');
   for(let i=0;i<5;i++)await mobilePage.getByRole('button',{name:'Generate one Unit'}).click();
   await mobilePage.locator('.producer .buy-button').first().click();
   assert.equal(await mobilePage.locator('.producer .shortcut-hint').first().evaluate(el=>getComputedStyle(el).display),'none');
