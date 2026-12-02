@@ -10,3 +10,6 @@
 - Restored the orbital infinity emblem as the top-bar logo, enlarged the entire `U =` equation, and aligned Factor rate summaries with the other producers.
 - Added first Proof prestige, versioned saves with legacy save preservation, offline production, and isolated developer tools.
 - Retained the celestial interface styling and PWA shell.
+- Added the initial v0.01 active-playtest economy: repeatable ×1.5 producer Amplification upgrades with ×2.5 cost scaling and one-time 25% producer Efficiency upgrades.
+- Added single-press producer shortcuts (1–5) and Space generation, including number-pad support, desktop-only indicators, and input/modal safeguards.
+- Displayed spendable Units as whole numbers while retaining fractional production internally; added Exponent owned and production summaries.

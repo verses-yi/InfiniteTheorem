@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import {computed,ref} from 'vue';
-import {amplificationIds,config,discoveryIds,efficiencyIds,producerIds} from '../engine/content.ts';
+import {computed,onBeforeUnmount,onMounted,ref} from 'vue';
+import {amplificationIds,config,discoveryIds,doublingIds,efficiencyIds,producerIds} from '../engine/content.ts';
 import type {Discovery,Producer,Upgrade} from '../engine/content.ts';
-import {amplificationMultiplier,amount,derived,efficiencyPrice,expressionParts,exponentStep,exponentValue,preview,price,unlocked,unlockedDiscoveries} from '../engine/game.ts';
+import {amplificationMultiplier,amount,derived,efficiencyPrice,expressionParts,exponentValue,preview,price,unlocked,unlockedDiscoveries} from '../engine/game.ts';
+import {UNIT} from '../engine/game.ts';
 import type {State} from '../engine/game.ts';
 import {formatUnits} from './format.ts';
 const props=defineProps<{state:State;revision:number;notation:'compact'|'standard'|'scientific';gameVersion:string}>();
@@ -14,6 +15,7 @@ const s=computed(()=>{void props.revision;return {...props.state};});
 const d=computed(()=>derived(s.value));
 const symbolic=computed(()=>expressionParts(s.value));
 const fmt=(v:bigint)=>formatUnits(v,props.notation);
+const fmtBalance=(v:bigint)=>fmt(v/UNIT*UNIT);
 const num=(v:number,digits=2)=>new Intl.NumberFormat('en-US',{maximumFractionDigits:digits}).format(v);
 // Keep gameplay calculations at full precision; round only the headline rate.
 const rate=computed(()=>num(d.value.rate,2));
@@ -23,8 +25,8 @@ const producerPurchases=(id:Producer)=>id==='factor'||id==='exponent'?s.value.pu
 const nextDiscovery=computed(()=>discoveries.value[0]);
 const discoveryProgress=computed(()=>{if(!nextDiscovery.value)return 0;const cost=amount(config.discoveries[nextDiscovery.value].cost);return Math.min(100,Number(s.value.balance*100n/cost));});
 const prestigeReady=computed(()=>discoveryIds.every(id=>s.value.discoveries.has(id)));
-function upgradeName(id:Upgrade){return id in config.amplification?config.amplification[id as keyof typeof config.amplification].name:config.efficiency[id as keyof typeof config.efficiency].name;}
-function upgradeCost(id:Upgrade){return id in config.amplification?amount(config.amplification[id as keyof typeof config.amplification].cost):efficiencyPrice(s.value,config.efficiency[id as keyof typeof config.efficiency].producer);}
+function upgradeName(id:Upgrade){if(id in config.amplification)return config.amplification[id as keyof typeof config.amplification].name;if(id in config.doubling)return config.doubling[id as keyof typeof config.doubling].name;return config.efficiency[id as keyof typeof config.efficiency].name;}
+function upgradeCost(id:Upgrade){if(id in config.amplification){const spec=config.amplification[id as keyof typeof config.amplification];return amount(Math.ceil(spec.baseCost*spec.growth**s.value.amplifications[id as keyof typeof config.amplification]-1e-9));}if(id in config.doubling)return amount(config.doubling[id as keyof typeof config.doubling].cost);return efficiencyPrice(s.value,config.efficiency[id as keyof typeof config.efficiency].producer);}
 function canBuy(id:Upgrade){return preview(s.value,id).count>0;}
 function nextRate(id:Producer){const current=derived(s.value);if(id==='factor')return current.base*(s.value.owned.factor+1)**current.exponent;if(id==='exponent')return current.base*current.factor**exponentValue(s.value.purchases.exponent+1);return current.rate+config.producers[id].contribution*amplificationMultiplier(s.value,id)*current.multiplier;}
 function nextProducerBenefit(id:Producer){return num(nextRate(id)-d.value.rate,2);}
@@ -32,22 +34,29 @@ function perProducerRate(id:'constant'|'linear'|'quadratic'){return config.produ
 function totalProducerRate(id:'constant'|'linear'|'quadratic'){return d.value.contributions[id]*d.value.multiplier;}
 function factorSingleRate(){return nextRate('factor')-d.value.rate;}
 function factorTotalRate(){return d.value.rate-d.value.base;}
+function exponentSingleRate(){const current=derived(s.value);return current.base*current.factor**exponentValue(s.value.purchases.exponent+1)-current.rate;}
+function exponentTotalRate(){return d.value.rate-d.value.base*d.value.factor;}
 function visibleDiscoveries(){return discoveryIds.filter(id=>s.value.discoveries.has(id)||discoveries.value.includes(id));}
-function visibleAmplifications(){return amplificationIds.filter(id=>{const spec=config.amplification[id as keyof typeof config.amplification];return unlocked(s.value,spec.producer)&&(!spec.prerequisite||s.value.amplifications.has(spec.prerequisite as Upgrade));});}
+function visibleAmplifications(){return amplificationIds.filter(id=>{const spec=config.amplification[id];return unlocked(s.value,spec.producer)&&(!spec.prerequisite||s.value.amplifications[spec.prerequisite]>0);});}
+function visibleDoublings(){return config.legacyUpgrades?doublingIds.filter(id=>unlocked(s.value,config.doubling[id].producer)):[];}
 function efficiencyLimit(id:Upgrade){return config.efficiency[id as keyof typeof config.efficiency].limit;}
-function efficiencyText(id:Upgrade){const spec=config.efficiency[id as keyof typeof config.efficiency],count=s.value.efficiencies[spec.producer],current=num(count*spec.discount*100,1),next=num((count+1)*spec.discount*100,1);return count>=spec.limit?`${count} / ${spec.limit} purchased · cost discount ${current}% · fully upgraded`:`${count} / ${spec.limit} purchased · cost discount ${current}% → ${next}%`;}
+function efficiencyText(id:Upgrade){const spec=config.efficiency[id as keyof typeof config.efficiency],count=s.value.efficiencies[spec.producer],current=(1-(1-spec.discount)**count)*100,next=(1-(1-spec.discount)**Math.min(count+1,spec.limit))*100;return spec.limit===1?(count?`Purchased · ${num(spec.discount*100,0)}% producer cost reduction`:`One-time purchase · ${num(spec.discount*100,0)}% producer cost reduction`):`${count} / ${spec.limit} purchased · cost discount ${num(current,1)}% → ${num(next,1)}%`;}
+const shortcuts:Record<string,Producer>={Digit1:'constant',Numpad1:'constant',Digit2:'linear',Numpad2:'linear',Digit3:'quadratic',Numpad3:'quadratic',Digit4:'factor',Numpad4:'factor',Digit5:'exponent',Numpad5:'exponent'};
+function onGameplayKeydown(event:KeyboardEvent){if(tab.value!=='producers'||event.repeat||event.ctrlKey||event.altKey||event.metaKey||event.shiftKey)return;const target=event.target instanceof Element?event.target:null;if(target?.closest('input,textarea,select,[contenteditable="true"],[role="dialog"],dialog,[aria-modal="true"]'))return;if(event.code==='Space'||event.key===' '){if(target?.closest('button,a,[role="button"]'))return;event.preventDefault();emit('observe');return;}const producer=shortcuts[event.code];if(!producer||!unlocked(s.value,producer)||!preview(s.value,producer).count)return;emit('purchase',producer);}
+onMounted(()=>window.addEventListener('keydown',onGameplayKeydown));
+onBeforeUnmount(()=>window.removeEventListener('keydown',onGameplayKeydown));
 function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expression progress, including Units, producers, discoveries, and upgrades. You will receive 1 Proof.'))return;emit('purchase','proof');}
 </script>
 <template>
 <div class="expression-screen celestial">
  <div class="chapter"><p>EXPRESSION</p></div>
  <section class="resource-panel">
-  <div class="resource-total"><span>AVAILABLE UNITS</span><strong>{{fmt(state.balance)}}</strong></div>
+  <div class="resource-total"><span>AVAILABLE UNITS</span><strong>{{fmtBalance(state.balance)}}</strong></div>
   <div class="production-rate"><span>UNITS PER SECOND</span><strong>{{rate}} <small>U/s</small></strong></div>
   <div class="formula-panel"><span>CURRENT EXPRESSION</span><p class="symbolic-expression"><strong>U = </strong><template v-if="symbolic.factor!==null"><span>{{num(symbolic.factor,0)}}</span><sup v-if="symbolic.exponent!==null">{{num(symbolic.exponent,5)}}</sup><span>(</span></template><template v-if="symbolic.terms.length"><template v-for="(term,index) in symbolic.terms" :key="term.degree"><span v-if="index"> + </span><span v-if="term.degree===0||term.coefficient!==1">{{num(term.coefficient)}}</span><span v-if="term.degree===1">x</span><span v-else-if="term.degree===2">x<sup>2</sup></span></template></template><span v-else>0</span><span v-if="symbolic.factor!==null">)</span></p></div>
  </section>
  <section v-if="state.proofUnlocked" class="card proof"><span>PROOF DISCOVERED</span><h2>{{state.proofs}} Proof</h2><p>Your first Expression prestige is complete.</p></section>
- <button class="clicker" aria-label="Generate one Unit" @click="emit('observe')"><span>+1</span><small>UNIT</small></button>
+ <button class="clicker" aria-label="Generate one Unit" @click="emit('observe')"><span>+1</span><small>UNIT</small><kbd class="shortcut-hint">Space</kbd></button>
  <p class="click-hint">Tap or click to generate exactly 1 Unit</p>
  <nav class="tabs" aria-label="Expression sections"><button v-for="name in ['producers','upgrades'] as const" :key="name" :class="{selected:tab===name}" @click="tab=name">{{name}}</button></nav>
  <section v-if="tab==='producers'" class="cards producers">
@@ -56,17 +65,19 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
    <p v-if="id==='factor'">Owned · {{num(state.owned.factor-1,0)}} · Factor {{num(state.owned.factor,0)}}×</p><p v-else-if="id==='exponent'">Owned · {{num(state.purchases.exponent,0)}} · Effective Exponent {{num(d.exponent,5)}}</p><p v-else>Owned · {{num(state.owned[id],0)}}</p>
    <template v-if="id==='constant'||id==='linear'||id==='quadratic'"><p>Single production rate · {{num(perProducerRate(id),2)}} Units/sec</p><p>Total from owned · {{num(totalProducerRate(id),2)}} Units/sec</p></template>
    <template v-else-if="id==='factor'"><p>Single production rate · +{{num(factorSingleRate(),2)}} Units/sec</p><p>Total from owned · +{{num(factorTotalRate(),2)}} Units/sec</p></template>
-   <template v-else><p>Next exponent increase · +{{num(exponentStep(state.purchases.exponent),2)}}, current multiplier · {{num(d.multiplier,2)}}×</p><p>Next purchase production · +{{nextProducerBenefit(id)}} Units/sec</p></template>
-   <button class="buy-button" :disabled="!producerView(id).purchase.count" @click="emit('purchase',id)">Buy 1 · {{fmt(producerView(id).cost)}} Units</button>
+   <template v-else><p>Single production rate · +{{num(exponentSingleRate(),2)}} Units/sec</p><p>Total from owned · +{{num(exponentTotalRate(),2)}} Units/sec</p></template>
+   <button class="buy-button" :disabled="!producerView(id).purchase.count" @click="emit('purchase',id)">Buy 1 · {{fmt(producerView(id).cost)}} Units <kbd class="shortcut-hint">{{producerIds.indexOf(id)+1}}</kbd></button>
   </article>
  </section>
  <section v-else class="upgrade-groups">
   <article class="card"><h2>Discoveries</h2><p v-for="id in visibleDiscoveries()" :key="id" class="upgrade-row" :class="{'purchased-cell':state.discoveries.has(id)}"><span><strong>{{config.discoveries[id].name}}</strong><small>{{config.discoveries[id].description}}</small></span><button v-if="state.discoveries.has(id)" disabled>Discovered</button><button v-else class="buy-button" :disabled="!preview(state,id).count" @click="emit('purchase',id)">Buy · {{fmt(amount(config.discoveries[id].cost))}} Units</button></p></article>
-  <article class="card"><h2>Production Amplification</h2><p v-for="id in visibleAmplifications()" :key="id" class="upgrade-row" :class="{'purchased-cell':state.amplifications.has(id)}"><span><strong>{{upgradeName(id)}}</strong><small>{{config.amplification[id as keyof typeof config.amplification].producer}} production ×{{config.amplification[id as keyof typeof config.amplification].multiplier}}. Multipliers stack.</small></span><button v-if="state.amplifications.has(id)" disabled>Purchased</button><button v-else class="buy-button" :disabled="!canBuy(id)" @click="emit('purchase',id)">Buy · {{fmt(upgradeCost(id))}} Units</button></p></article>
-  <article class="card"><h2>Efficiency</h2><p v-for="id in efficiencyIds.filter(id=>unlocked(state,config.efficiency[id as keyof typeof config.efficiency].producer))" :key="id" class="upgrade-row" :class="{'purchased-cell':state.efficiencies[config.efficiency[id as keyof typeof config.efficiency].producer]>0}"><span><strong>{{upgradeName(id)}}</strong><small>{{efficiencyText(id)}}</small></span><button v-if="state.efficiencies[config.efficiency[id as keyof typeof config.efficiency].producer]>=efficiencyLimit(id)" disabled>Fully upgraded</button><button v-else class="buy-button" :disabled="!canBuy(id)" @click="emit('purchase',id)">Buy · {{fmt(upgradeCost(id))}} Units</button></p></article>
+  <article class="card"><h2>Production Amplification</h2><p v-for="id in visibleAmplifications()" :key="id" class="upgrade-row" :class="{'purchased-cell':state.amplifications[id]>0}"><span><strong>{{upgradeName(id)}}</strong><small>{{config.amplification[id].producer}} production ×{{config.amplification[id].multiplier}} per purchase · {{state.amplifications[id]}} purchased</small></span><button class="buy-button" :disabled="!canBuy(id)" @click="emit('purchase',id)">Buy · {{fmt(upgradeCost(id))}} Units</button></p>
+   <p v-for="id in visibleDoublings()" :key="id" class="upgrade-row" :class="{'purchased-cell':state.doublings.has(id)}"><span><strong>{{config.doubling[id].name}}</strong><small>{{config.doubling[id].producer}} production ×{{config.doubling[id].multiplier}}</small></span><button v-if="state.doublings.has(id)" disabled>Purchased</button><button v-else class="buy-button" :disabled="!canBuy(id)" @click="emit('purchase',id)">Buy · {{fmt(upgradeCost(id))}} Units</button></p>
+  </article>
+  <article class="card"><h2>Efficiency</h2><p v-for="id in efficiencyIds.filter(id=>unlocked(state,config.efficiency[id].producer))" :key="id" class="upgrade-row" :class="{'purchased-cell':state.efficiencies[config.efficiency[id].producer]>0}"><span><strong>{{upgradeName(id)}}</strong><small>{{efficiencyText(id)}}</small></span><button v-if="state.efficiencies[config.efficiency[id].producer]>=efficiencyLimit(id)" disabled>Purchased</button><button v-else class="buy-button" :disabled="!canBuy(id)" @click="emit('purchase',id)">Buy · {{fmt(upgradeCost(id))}} Units</button></p></article>
  </section>
- <section v-if="nextDiscovery" class="objective discovery"><span>NEXT DISCOVERY</span><h2>{{config.discoveries[nextDiscovery].name}}</h2><p>{{config.discoveries[nextDiscovery].description}}</p><p><strong>Cost · {{fmt(amount(config.discoveries[nextDiscovery].cost))}} Units</strong> · Current balance · {{fmt(state.balance)}}</p><progress max="100" :value="discoveryProgress"></progress><p>{{discoveryProgress.toFixed(1)}}% affordable</p><button class="buy-button" :disabled="!preview(state,nextDiscovery).count" @click="emit('purchase',nextDiscovery)">Discover · {{fmt(amount(config.discoveries[nextDiscovery].cost))}} Units</button></section>
- <section v-else-if="prestigeReady&&!state.proofAwarded" class="objective discovery"><span>EXPRESSION PRESTIGE</span><h2>Discover Proof</h2><p>Spend {{fmt(amount(config.prestige.cost))}} Units to reset Expression and discover {{config.prestige.reward}} Proof.</p><p>{{fmt(state.balance)}} / {{fmt(amount(config.prestige.cost))}} Units</p><progress max="100" :value="Math.min(100,Number(state.balance*100n/amount(config.prestige.cost)))"></progress><button class="buy-button" :disabled="!preview(state,'proof').count" @click="buyPrestige">Discover Proof · {{fmt(amount(config.prestige.cost))}} Units</button></section>
+ <section v-if="nextDiscovery" class="objective discovery"><span>NEXT DISCOVERY</span><h2>{{config.discoveries[nextDiscovery].name}}</h2><p>{{config.discoveries[nextDiscovery].description}}</p><p><strong>Cost · {{fmt(amount(config.discoveries[nextDiscovery].cost))}} Units</strong> · Current balance · {{fmtBalance(state.balance)}}</p><progress max="100" :value="discoveryProgress"></progress><p>{{discoveryProgress.toFixed(1)}}% affordable</p><button class="buy-button" :disabled="!preview(state,nextDiscovery).count" @click="emit('purchase',nextDiscovery)">Discover · {{fmt(amount(config.discoveries[nextDiscovery].cost))}} Units</button></section>
+ <section v-else-if="prestigeReady&&!state.proofAwarded" class="objective discovery"><span>EXPRESSION PRESTIGE</span><h2>Discover Proof</h2><p>Spend {{fmt(amount(config.prestige.cost))}} Units to reset Expression and discover {{config.prestige.reward}} Proof.</p><p>{{fmtBalance(state.balance)}} / {{fmt(amount(config.prestige.cost))}} Units</p><progress max="100" :value="Math.min(100,Number(state.balance*100n/amount(config.prestige.cost)))"></progress><button class="buy-button" :disabled="!preview(state,'proof').count" @click="buyPrestige">Discover Proof · {{fmt(amount(config.prestige.cost))}} Units</button></section>
  <footer class="version">{{gameVersion}}</footer>
 </div></template>
 <style scoped>
@@ -106,6 +117,8 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
 .upgrade-row.purchased-cell{padding-inline:.55rem;border-radius:3px}
 .producer p{margin:.3rem 0}
 .producer button,.upgrade-row button,.objective button{min-height:38px;padding:.45rem .7rem}
+.shortcut-hint{display:inline-block;margin-left:.25rem;padding:.02rem .28rem;border:1px solid currentColor;border-radius:3px;font-family:inherit;font-size:.7em;font-weight:600;line-height:1.35;opacity:.72}
+.clicker .shortcut-hint{margin-top:.2rem;color:var(--muted);font-size:.65rem;line-height:1.2}
 .upgrade-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .upgrade-groups .card{margin:0}
 .upgrade-groups .card:last-child:nth-child(odd){grid-column:1/-1}
@@ -114,6 +127,7 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
 .upgrade-row small{color:var(--muted);line-height:1.35}
 .version{text-align:right;color:var(--muted);font-size:.72rem;letter-spacing:.05em;margin-top:10px}
 .proof{border-color:var(--gold)}
+@media(hover:none) and (pointer:coarse){.shortcut-hint{display:none}}
 @media(max-width:700px){
  .chapter{padding:0 0 6px}
  .resource-panel{padding:10px 9px;gap:.4rem}
