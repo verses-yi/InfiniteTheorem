@@ -2,7 +2,7 @@ export type Producer = 'constant' | 'linear' | 'quadratic' | 'factor' | 'exponen
 export type Discovery = 'linearDiscovery' | 'quadraticDiscovery' | 'distribution' | 'exponentiation';
 export type Upgrade = 'constantAmplification' | 'constantDoubling' | 'linearAmplification' | 'linearDoubling' | 'quadraticAmplification' | 'quadraticDoubling' | 'constantEfficiency' | 'linearEfficiency' | 'quadraticEfficiency' | 'factorEfficiency' | 'exponentEfficiency';
 
-// Single source of truth for all V3 economy values.
+// Single source of truth for the playable Expression economy.
 export const config = {
   gameVersion: 'v0.01 (Pre-Alpha)',
   id: 'expression-v3',

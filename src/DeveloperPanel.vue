@@ -2,7 +2,7 @@
 import {ref} from 'vue';
 import type {createController} from './controller.ts';
 import {derived} from '../engine/game.ts';
-const props=defineProps<{game:ReturnType<typeof createController>;production:ReturnType<typeof derived>|null;checkpointNames:string[]}>();
+const props=defineProps<{game:ReturnType<typeof createController>}>();
 const emit=defineEmits<{reset:[];export:[contents:string,filename:string]}>();
 const units=ref(1000),quantity=ref(1);const producer=ref<'constant'|'linear'|'quadratic'|'factor'|'exponent'>('constant');
 const discoveries=['linearDiscovery','quadraticDiscovery','distribution','exponentiation'] as const;

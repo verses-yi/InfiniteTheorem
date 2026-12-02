@@ -27,4 +27,11 @@ npm run build
 
 Older Expression saves are incompatible with this economy. The app keeps them in a legacy backup slot and starts a clean game without requiring the player to clear browser storage.
 
-The existing PWA and deployment configuration remain in place. Production deployment is intentionally a separate, approval-gated step.
+The existing PWA remains in place. Pushing to `main` runs the [GitHub Pages workflow](.github/workflows/deploy-pages.yml).
+
+## Playtest references
+
+- [Player guide](docs/Infinite_Theorem_Player_Guide.md)
+- [Developer testing guide](docs/development/Infinite_Theorem_Developer_Testing_Guide.md)
+- [Playtest checklist](docs/testing/Infinite_Theorem_Expression_Playtest_Checklist.md)
+- [Visual design](INFINITE_THEOREM_VISUAL_DESIGN.md)

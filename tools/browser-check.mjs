@@ -23,5 +23,5 @@ try{
  await page.getByRole('button',{name:'Developer'}).click();await page.getByRole('heading',{name:/Developer tools/}).waitFor();
  const dev=await page.evaluate(()=>JSON.parse(localStorage.getItem('infinite-theorem:expression:developer')));assert(dev);
  const player=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);assert.equal(player.state.owned.constant,1);
- assert.deepEqual(errors,[]);console.log('Browser checks passed: new game, +1 click, first Constant, V3 save/reload, version label, mobile width and isolated developer save.');
+ assert.deepEqual(errors,[]);console.log('Browser checks passed: new game, +1 click, first Constant, save/reload, version label, mobile width and isolated developer save.');
 }finally{await browser?.close();await server.close();}

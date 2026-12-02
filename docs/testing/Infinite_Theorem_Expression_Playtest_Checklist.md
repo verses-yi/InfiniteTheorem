@@ -1,22 +1,13 @@
-# Expression human playtest checklist
+# Expression playtest — v0.01
 
-- [ ] Start in a fresh normal save. Note whether the opening and first purchase are clear.
-- [ ] Buy all three variables. Record whether each new term makes sense and changes a decision.
-- [ ] Try Buy 1 and Buy Max. Discuss the trade-offs you noticed in purchase order.
-- [ ] Read the formula breakdown after each change. Explain what the terms do in your own words.
-- [ ] Review Theorems and optional fragments. Note whether the discoveries feel earned and the narrative fits the pace.
-- [ ] Record long waits, especially the first upgrade and the stretch after Convergent Measure.
-- [ ] Reach the prototype endpoint. Continue playing afterward and revisit your Journal.
-- [ ] Reload during production. Export a save, import it, and confirm that the expected balance and discoveries return.
-- [ ] Reopen after an absence and compare the credited time and Units with what you expected.
-- [ ] Repeat key actions on a narrow screen and with keyboard navigation.
+- [ ] Start a clean game. Note whether the opening clearly waits for **Begin Discovery**.
+- [ ] Click +1 five times and buy the first Constant. Confirm clicks always add exactly 1 Unit.
+- [ ] Buy Linear Discovery, then a Linear producer. Note whether the unlock and production change are clear.
+- [ ] Try the amplification and efficiency upgrades as they appear. Record which purchases change your choices.
+- [ ] Unlock Quadratic, Factor, and Exponent. Check the numerical expression and each displayed production contribution.
+- [ ] Record the time to each discovery, long waits, and the total time to 25,000,000 spendable Units.
+- [ ] Discover Proof and confirm the one-time reset and single Proof reward.
+- [ ] Reload during production. Confirm save/load and offline production; verify offline time makes no clicks or purchases.
+- [ ] Repeat the opening, producer, and upgrade flows on a narrow screen and with keyboard navigation.
 
-Feedback template
-
-- Save age and current objective
-- What you tried and what you expected
-- What happened and how often
-- Browser, viewport, and screenshot if applicable
-- Approximate time to automation, first upgrade, convergence and completion
-- Longest time you spent waiting and what you did during the wait
-- Any upgrade or formula you found hard to understand
+Feedback: include your current Units and discoveries, what you tried, what you expected, what happened, browser/device, viewport, and approximate play time.
