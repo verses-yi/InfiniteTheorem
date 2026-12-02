@@ -11,6 +11,7 @@ try{
  await page.goto(origin);await page.getByRole('button',{name:'Begin Discovery'}).click();
  await page.getByText('AVAILABLE UNITS').waitFor();assert.equal(await page.getByRole('button',{name:'Generate one Unit'}).isEnabled(),true);
  assert.equal(await page.getByText('v0.01 (Pre-Alpha)').count(),1);
+ assert.equal(await page.getByText('Infinite Theorem',{exact:true}).count(),1);assert.equal(await page.locator('.brand svg.infinity-mark').count(),1);assert.equal(await page.locator('.wordmark').count(),0);assert(Number(await page.locator('.brand').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)))<22);
  for(let i=0;i<5;i++)await page.getByRole('button',{name:'Generate one Unit'}).click();
  assert.equal((await stored()).state.balance,'5000000000');
  await page.getByRole('button',{name:'Buy 1 · 5 Units'}).click();
@@ -27,5 +28,5 @@ try{
  const symbolicSave=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);Object.assign(symbolicSave.state.owned,{constant:15,linear:5,quadratic:3,factor:3,exponent:4});Object.assign(symbolicSave.state.purchases,{constant:15,linear:5,quadratic:3,factor:2,exponent:3});symbolicSave.state.discoveries=['linearDiscovery','quadraticDiscovery','distribution','exponentiation'];symbolicSave.state.amplifications=['constantAmplification','linearAmplification','quadraticAmplification'];const symbolicPage=await context.newPage();symbolicPage.on('pageerror',e=>errors.push(e.message));await symbolicPage.addInitScript(({k,v})=>localStorage.setItem(k,JSON.stringify(v)),{k:key,v:symbolicSave});await symbolicPage.goto(origin);
  const equation=symbolicPage.locator('.symbolic-expression');await equation.waitFor();assert.equal(await equation.evaluate(el=>el.textContent),'31.3(4.5x2 + 7.5x + 22.5)');assert.deepEqual(await equation.locator('sup').allTextContents(),['1.3','2']);assert.match(await symbolicPage.locator('.formula-panel small').innerText(),/Evaluated at x = 10/);
  await symbolicPage.setViewportSize({width:390,height:844});assert.equal(await symbolicPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- assert.deepEqual(errors,[]);console.log('Browser checks passed: new game, +1 click, first Constant, save/reload, symbolic coefficients and superscripts, desktop/mobile layout, version label and isolated developer save.');
+ assert.deepEqual(errors,[]);console.log('Browser checks passed: one compact infinity-mark title, new game, +1 click, first Constant, save/reload, symbolic coefficients and superscripts, desktop/mobile layout, version label and isolated developer save.');
 }finally{await browser?.close();await server.close();}

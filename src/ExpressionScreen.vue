@@ -4,7 +4,6 @@ import {amplificationIds,config,discoveryIds,efficiencyIds,producerIds} from '..
 import type {Discovery,Producer,Upgrade} from '../engine/content.ts';
 import {amplificationMultiplier,amount,derived,efficiencyPrice,expressionParts,exponentStep,exponentValue,preview,price,unlocked,unlockedDiscoveries} from '../engine/game.ts';
 import type {State} from '../engine/game.ts';
-import CelestialHeader from './CelestialHeader.vue';
 import {formatUnits} from './format.ts';
 const props=defineProps<{state:State;revision:number;notation:'compact'|'standard'|'scientific';gameVersion:string}>();
 const emit=defineEmits<{purchase:[id:Producer|Discovery|Upgrade|'proof'];observe:[]}>();
@@ -36,7 +35,7 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
 </script>
 <template>
 <div class="expression-screen celestial">
- <div class="chapter"><CelestialHeader/><div class="wordmark">INFINITE THEOREM</div><p>EXPRESSION</p></div>
+ <div class="chapter"><p>EXPRESSION</p></div>
  <section class="resource-panel">
   <div class="resource-total"><span>AVAILABLE UNITS</span><strong>{{fmt(state.balance)}}</strong></div>
   <div class="production-rate"><span>UNITS PER SECOND</span><strong>{{rate}} <small>U/s</small></strong></div>
@@ -67,8 +66,7 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
 </div></template>
 <style scoped>
 .expression-screen{max-width:1000px;margin:auto}
-.chapter{text-align:center;padding:0 0 10px}
-.wordmark{font:500 clamp(1.65rem,4vw,2.55rem)/1.1 Georgia,serif;letter-spacing:.16em;color:var(--primary)}
+.chapter{text-align:center;padding:0 0 8px}
 .chapter>p,.resource-panel span,.objective>span{font-size:.68rem;letter-spacing:.18em;color:var(--muted)}
 .chapter>p{margin:.2rem 0}
 .resource-panel{display:grid;grid-template-columns:1fr 1fr;gap:.5rem .8rem;background:linear-gradient(145deg,#1d233b,#20243a);border:1px solid var(--border);padding:12px 16px}
@@ -106,8 +104,7 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
 .version{text-align:right;color:var(--muted);font-size:.72rem;letter-spacing:.05em;margin-top:10px}
 .proof{border-color:var(--gold)}
 @media(max-width:700px){
- .chapter{padding:0 0 8px}
- .wordmark{font-size:1.35rem}
+ .chapter{padding:0 0 6px}
  .resource-panel{padding:10px 9px;gap:.4rem}
  .resource-total strong,.production-rate strong{font-size:clamp(1.45rem,7vw,2.1rem)}
  .cards,.upgrade-groups{grid-template-columns:1fr}

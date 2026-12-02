@@ -2,6 +2,7 @@
 import {defineAsyncComponent,ref} from 'vue';
 import {config} from '../engine/content.ts';
 import {createController} from './controller.ts';
+import CelestialHeader from './CelestialHeader.vue';
 import ExpressionScreen from './ExpressionScreen.vue';
 import {duration,formatUnits} from './format.ts';
 const game=createController();
@@ -15,7 +16,7 @@ async function importFile(event:Event){const input=event.target as HTMLInputElem
 function reset(){if(window.confirm('Start a clean Expression run? Existing backups will remain available.')){game.reset();panel.value='game';}}
 </script>
 <template><div class="shell" :class="{still:settings.reducedMotion}">
- <header><a href="#" @click.prevent="panel='game'" class="brand">Infinite Theorem</a><nav aria-label="Main navigation"><button v-if="ownsSave" @click="panel=panel==='settings'?'game':'settings'">Settings</button><button v-if="developer&&started" @click="panel=panel==='developer'?'game':'developer'">Developer</button></nav></header>
+ <header><a href="#" @click.prevent="panel='game'" class="brand"><CelestialHeader/><span>Infinite Theorem</span></a><nav aria-label="Main navigation"><button v-if="ownsSave" @click="panel=panel==='settings'?'game':'settings'">Settings</button><button v-if="developer&&started" @click="panel=panel==='developer'?'game':'developer'">Developer</button></nav></header>
  <main><p v-if="developer" class="developer" role="status">Developer save · ×{{speed}} speed</p><p v-if="!ready">Opening your save…</p><p v-else-if="!ownsSave" role="alert">{{status}}</p>
   <section v-else-if="recovery||panel==='settings'" class="card"><h1>{{recovery?'Save recovery':'Settings'}}</h1><p role="status">{{status}}</p><div v-if="!started&&!recovery" class="card legacy-note"><h2>Start a clean game</h2><p>Begin a fresh Expression run. Your previous incompatible save is preserved in browser storage as a legacy backup.</p><button @click="game.begin">Start new game</button></div><button v-if="recovery" @click="game.restoreBackup">Restore backup</button>
    <label>Number notation <select v-model="settings.notation" @change="game.save()"><option value="compact">Compact</option><option value="standard">Standard</option><option value="scientific">Scientific</option></select></label><label><input v-model="settings.reducedMotion" type="checkbox" @change="game.save()"> Reduce motion</label><p>Production continues while away, up to 24 hours. Offline time never creates clicks or purchases.</p><div class="actions"><button v-if="started" @click="download(game.exportSave(),'infinite-theorem-save.json')">Export save</button><label class="file-label">Import save <input type="file" accept=".json,application/json" @change="importFile"></label><button @click="reset">Start clean game</button></div>
