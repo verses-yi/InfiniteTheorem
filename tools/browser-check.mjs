@@ -52,8 +52,9 @@ try{
   await page.goto(origin);
   const firstBuy=page.getByRole('button',{name:/Buy 1 · 5 Units/});
   assert.equal(await firstBuy.isEnabled(),true);
-  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.buy-button')).backgroundColor==='rgb(49, 91, 69)');
-  assert.equal(await firstBuy.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(49, 91, 69)');
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.buy-button')).backgroundColor==='rgb(28, 48, 47)');
+  assert.equal(await firstBuy.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(28, 48, 47)');
+  assert.match(await firstBuy.getAttribute('class'),/purchase-control--affordable/);
   await firstBuy.click();
   const mouseResult=await stored();
   assert.equal(mouseResult.state.owned.constant,keyboardResult.state.owned.constant);
@@ -64,7 +65,8 @@ try{
   assert.match(producerText,/Total from owned · 1 Units\/sec/);
   assert.doesNotMatch(producerText,/Polynomial contribution|Next cost/);
   assert.equal(await firstProducer.getByRole('button',{name:/Buy 1 · 6 Units/}).count(),1);
-  assert(await firstProducer.evaluate(el=>el.classList.contains('purchased-cell')));
+  assert(await firstProducer.evaluate(el=>el.classList.contains('purchase-card--purchased')));
+  assert.match(await firstProducer.locator('.buy-button').getAttribute('class'),/purchase-control--unaffordable/);
 
   await page.locator('.chapter').click();
   for(let i=0;i<6;i++)await page.keyboard.press('Space');
@@ -163,17 +165,20 @@ try{
   await symbolicPage.getByRole('button',{name:'upgrades'}).click();
   const constantEfficiency=symbolicPage.locator('.upgrade-row').filter({hasText:'Constant Efficiency'});
   assert.match(await constantEfficiency.innerText(),/Purchased · 25% producer cost reduction/);
-  assert(await constantEfficiency.evaluate(el=>el.classList.contains('purchased-cell')));
+  assert(await constantEfficiency.evaluate(el=>el.classList.contains('purchase-card--purchased')));
   const upgradeButtonGaps=await symbolicPage.locator('.upgrade-row').evaluateAll(rows=>rows.map(row=>{const button=row.querySelector('button'),rowRect=row.getBoundingClientRect(),buttonRect=button.getBoundingClientRect();return rowRect.bottom-buttonRect.bottom;}));
   assert(upgradeButtonGaps.length>1&&Math.max(...upgradeButtonGaps)-Math.min(...upgradeButtonGaps)<1,'upgrade buttons should sit at the bottom of their rows');
   const constantAmplification=symbolicPage.locator('.upgrade-row').filter({hasText:'Constant Amplification'});
-  assert.equal(await constantAmplification.evaluate(el=>el.classList.contains('purchased-cell')),false,'repeatable upgrades must not show as fully purchased');
+  assert.equal(await constantAmplification.evaluate(el=>el.classList.contains('purchase-card--purchased')),true,'repeatable upgrades with a purchased level retain their layer tint');
+  assert.match(await constantAmplification.locator('.buy-button').getAttribute('class'),/purchase-control--affordable/);
   await symbolicPage.getByRole('button',{name:'Settings'}).click();
   await symbolicPage.getByLabel('Number notation').selectOption('scientific');
   await symbolicPage.getByRole('button',{name:'Settings'}).click();
   const balance=symbolicPage.locator('.resource-total strong');
   assert.equal(await balance.innerText(),'1.00e6');
   await symbolicPage.setViewportSize({width:390,height:844});assert.equal(await symbolicPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+
+  const prestigeContext=await browser.newContext({viewport:{width:1280,height:900}}),prestigePage=await prestigeContext.newPage();prestigePage.on('pageerror',e=>errors.push(e.message));const prestigeState=fresh();for(const id of ['linearDiscovery','quadraticDiscovery','distribution','exponentiation'])prestigeState.discoveries.add(id);prestigeState.owned.constant=3;prestigeState.purchases.constant=3;prestigeState.amplifications.constantAmplification=1;prestigeState.efficiencies.constant=1;prestigeState.balance=prestigeState.lifetime=amount(25_000_000);prestigeState.wallCursor=Date.now();await prestigePage.addInitScript(({k,v})=>localStorage.setItem(k,v),{k:key,v:encode(prestigeState,defaults,true)});await prestigePage.goto(origin);await prestigePage.getByRole('button',{name:'upgrades'}).click();const prestigeButton=prestigePage.getByRole('button',{name:/Discover Proof/});assert(await prestigeButton.isEnabled());assert.match(await prestigeButton.getAttribute('class'),/purchase-control--affordable/);prestigePage.once('dialog',dialog=>dialog.accept());await prestigeButton.click();const afterPrestige=await prestigePage.evaluate(k=>JSON.parse(localStorage.getItem(k)).state,key);assert.equal(afterPrestige.proof.prestiges,1);assert.equal(afterPrestige.owned.constant,0);assert.equal(afterPrestige.discoveries.length,0);assert.equal(afterPrestige.proofs,1);assert(await prestigePage.locator('.objective.discovery .buy-button').evaluate(el=>el.classList.contains('purchase-control--unaffordable')));await prestigeContext.close();
 
   const mobileContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
   const mobilePage=await mobileContext.newPage();mobilePage.on('pageerror',e=>errors.push(e.message));await mobilePage.goto(origin);
@@ -194,7 +199,7 @@ try{
   assert(preserved.legacy,'the pre-rebalance save must stay recoverable');
   await legacyContext.close();
 
-  const proofContext=await browser.newContext({viewport:{width:1280,height:900}}),proofPage=await proofContext.newPage();proofPage.on('pageerror',e=>errors.push(e.message));const proofState=fresh();proofState.proofUnlocked=proofState.proofAwarded=true;proofState.proofs=10;proofState.proof.spent=10;proofState.proof.lifetimeEarned=10;proofState.proof.cycleEarned=1;proofState.proof.prestiges=1;proofState.proof.upgrades=['buy-max','automation','reasoning'];proofState.proof.discoveries=['amgm','weighted'];proofState.proof.knowledge=100;proofState.balance=proofState.lifetime=amount(1000);const proofSave=encode(proofState,defaults,true);await proofPage.addInitScript(({k,v})=>localStorage.setItem(k,v),{k:key,v:proofSave});await proofPage.goto(origin);await proofPage.getByRole('button',{name:'Proof',exact:true}).click();await proofPage.getByRole('button',{name:/theorems/i}).click();await proofPage.getByText('Maximum Product · AM–GM').waitFor();await proofPage.getByRole('button',{name:/capacity · 0 · 10 K/}).click();const proofKnowledge=await proofPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).state.proof.knowledge,key);assert(proofKnowledge>=90&&proofKnowledge<100,'Knowledge upgrade spends currency while idle generation continues');await proofPage.getByRole('button',{name:'Expression',exact:true}).click();await proofPage.getByRole('button',{name:/Buy Max/}).click();assert((await proofPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).state.owned.constant,key))>0,'manual Buy Max purchases using producer logic');await proofPage.getByRole('button',{name:'Proof',exact:true}).click();await proofPage.getByRole('button',{name:/automation/i}).click();await proofPage.getByRole('button',{name:'Off',exact:true}).first().click();assert.equal((await proofPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).state.proof.automation.constant,key)),true);await proofContext.close();
+  const proofContext=await browser.newContext({viewport:{width:1280,height:900}}),proofPage=await proofContext.newPage();proofPage.on('pageerror',e=>errors.push(e.message));const proofState=fresh();proofState.proofUnlocked=proofState.proofAwarded=true;proofState.proofs=10;proofState.proof.spent=10;proofState.proof.lifetimeEarned=10;proofState.proof.cycleEarned=1;proofState.proof.prestiges=1;proofState.proof.upgrades=['buy-max','automation','reasoning'];proofState.proof.discoveries=['amgm','weighted'];proofState.proof.knowledge=100;proofState.balance=proofState.lifetime=amount(1000);const proofSave=encode(proofState,defaults,true);await proofPage.addInitScript(({k,v})=>localStorage.setItem(k,v),{k:key,v:proofSave});await proofPage.goto(origin);await proofPage.getByRole('button',{name:'Proof',exact:true}).click();const masteryCard=proofPage.locator('.proof-grid .purchase-card').filter({has:proofPage.getByRole('heading',{name:'Constant Mastery',exact:true})});assert(await masteryCard.evaluate(el=>el.classList.contains('purchase-card--affordable')));await masteryCard.getByRole('button',{name:/Buy · 1 P/}).click();assert(await masteryCard.evaluate(el=>el.classList.contains('purchase-card--purchased')));assert.match(await masteryCard.getByRole('button').getAttribute('class'),/purchase-control--purchased/);await proofPage.getByRole('button',{name:/theorems/i}).click();await proofPage.getByText('Maximum Product · AM–GM').waitFor();await proofPage.getByRole('button',{name:/Buy level 1 · 10 K/}).click();const proofKnowledge=await proofPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).state.proof.knowledge,key);assert(proofKnowledge>=90&&proofKnowledge<100,'Knowledge upgrade spends currency while idle generation continues');const knowledgeCard=proofPage.locator('.knowledge-list .purchase-card').filter({hasText:'Capacity'});assert(await knowledgeCard.evaluate(el=>el.classList.contains('purchase-card--purchased')));await proofPage.getByRole('button',{name:'Expression',exact:true}).click();await proofPage.getByRole('button',{name:/Buy Max/}).click();assert((await proofPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).state.owned.constant,key))>0,'manual Buy Max purchases using producer logic');await proofPage.getByRole('button',{name:'Proof',exact:true}).click();await proofPage.getByRole('button',{name:/automation/i}).click();await proofPage.getByRole('button',{name:'Off',exact:true}).first().click();assert.equal((await proofPage.evaluate(k=>JSON.parse(localStorage.getItem(k)).state.proof.automation.constant,key)),true);await proofContext.close();
   assert.deepEqual(errors,[]);
   console.log('Browser checks passed: keyboard and mouse parity, numpad/held/locked/modifier contexts, whole balance display, exponent summary, isolated profiles, Proof systems, Buy Max, automation, save migration and touch layout.');
 }finally{await browser?.close();await server.close();}
