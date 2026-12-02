@@ -38,7 +38,7 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
  <section class="resource-panel">
   <div class="resource-total"><span>AVAILABLE UNITS</span><strong>{{fmt(state.balance)}}</strong></div>
   <div class="production-rate"><span>UNITS PER SECOND</span><strong>{{rate}} <small>U/s</small></strong></div>
-  <div class="formula-panel"><span>CURRENT PRODUCTION EXPRESSION</span><p>{{expression(state)}}</p><small>Evaluated production · {{rate}} Units/sec</small></div>
+  <div class="formula-panel"><span>CURRENT PRODUCTION EXPRESSION · UNITS/SECOND</span><p>{{expression(state)}}</p><small>Evaluated production · {{rate}} Units/sec</small></div>
  </section>
  <section v-if="nextDiscovery" class="objective discovery"><span>NEXT DISCOVERY</span><h2>{{config.discoveries[nextDiscovery].name}}</h2><p>{{config.discoveries[nextDiscovery].description}}</p><p><strong>Cost · {{fmt(amount(config.discoveries[nextDiscovery].cost))}} Units</strong> · Current balance · {{fmt(state.balance)}}</p><progress max="100" :value="discoveryProgress"></progress><p>{{discoveryProgress.toFixed(1)}}% affordable</p><button :disabled="!preview(state,nextDiscovery).count" @click="emit('purchase',nextDiscovery)">Discover · {{fmt(amount(config.discoveries[nextDiscovery].cost))}} Units</button></section>
  <section v-else-if="prestigeReady&&!state.proofAwarded" class="objective discovery"><span>EXPRESSION PRESTIGE</span><h2>Discover Proof</h2><p>Spend {{fmt(amount(config.prestige.cost))}} Units to reset Expression and discover {{config.prestige.reward}} Proof.</p><p>{{fmt(state.balance)}} / {{fmt(amount(config.prestige.cost))}} Units</p><progress max="100" :value="Math.min(100,Number(state.balance*100n/amount(config.prestige.cost)))"></progress><button :disabled="!preview(state,'proof').count" @click="buyPrestige">Discover Proof · {{fmt(amount(config.prestige.cost))}} Units</button></section>
@@ -64,5 +64,52 @@ function buyPrestige(){if(!window.confirm('Discover Proof? This resets your Expr
  <footer class="version">{{gameVersion}}</footer>
 </div></template>
 <style scoped>
-.expression-screen{max-width:1120px;margin:auto}.chapter{text-align:center;padding:10px 0 18px}.wordmark{font:500 clamp(1.65rem,4vw,2.55rem)/1.1 Georgia,serif;letter-spacing:.16em;color:var(--primary)}.chapter>p,.resource-panel span,.objective>span{font-size:.68rem;letter-spacing:.18em;color:var(--muted)}.resource-panel{display:grid;grid-template-columns:1fr 1fr;gap:1rem;background:linear-gradient(145deg,#1d233b,#20243a);border:1px solid var(--border);padding:clamp(18px,3vw,30px)}.resource-total,.production-rate{text-align:center}.resource-total strong,.production-rate strong{display:block;font-size:clamp(2rem,6vw,3.4rem);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.resource-total strong{color:var(--accent)}.production-rate strong{color:var(--mint)}.production-rate small{font-size:.75rem}.formula-panel{grid-column:1/-1;text-align:center;border-top:1px solid var(--border);padding-top:12px}.formula-panel p{font:clamp(1.2rem,4vw,2rem) Georgia,serif;color:var(--primary);overflow-wrap:anywhere}.objective,.card{padding:16px;background:var(--panel);border:1px solid var(--border);margin:14px 0}.objective h2,.card h3{margin:.35rem 0;color:var(--primary);font-family:Georgia,serif}.objective progress{width:100%;height:12px;accent-color:#9fceb0}.clicker{display:flex;flex-direction:column;align-items:center;justify-content:center;width:clamp(130px,25vw,180px);height:clamp(130px,25vw,180px);margin:24px auto 4px;border-radius:50%;border:2px solid #b8a8e5;background:radial-gradient(circle at 35% 30%,#51476d,#27243d 68%);box-shadow:0 0 36px #a99ad933,inset 0 0 20px #ddd3ff1c;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}.clicker:active{transform:scale(.96);background:#51476d}.clicker span{font:2.4rem Georgia,serif;color:var(--primary)}.clicker small{letter-spacing:.2em;color:var(--muted)}.click-hint{text-align:center;color:var(--muted);font-size:.88rem}.tabs{display:flex;gap:8px;margin:16px 0;border-bottom:1px solid var(--border)}.tabs button{text-transform:capitalize}.tabs button.selected{color:var(--primary);border-bottom:2px solid var(--accent)}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.producer{margin:0}.producer button,.upgrade-row button,.objective button{min-height:42px}.upgrade-groups{display:grid;grid-template-columns:1fr;gap:12px}.upgrade-groups .card{margin:0}.upgrade-row{display:flex;justify-content:space-between;align-items:center;gap:14px;border-top:1px solid var(--border);padding:.75rem 0}.upgrade-row span{display:grid}.upgrade-row small{color:var(--muted)}.version{text-align:right;color:var(--muted);font-size:.75rem;letter-spacing:.05em;margin-top:18px}.proof{border-color:var(--gold)}@media(max-width:700px){.chapter{padding:0 0 12px}.wordmark{font-size:1.35rem}.resource-panel{padding:16px 12px}.resource-total strong,.production-rate strong{font-size:clamp(1.5rem,8vw,2.3rem)}.cards{grid-template-columns:1fr}.upgrade-row{align-items:flex-start;flex-direction:column}.upgrade-row button{width:100%}}
+.expression-screen{max-width:1000px;margin:auto}
+.chapter{text-align:center;padding:0 0 10px}
+.wordmark{font:500 clamp(1.65rem,4vw,2.55rem)/1.1 Georgia,serif;letter-spacing:.16em;color:var(--primary)}
+.chapter>p,.resource-panel span,.objective>span{font-size:.68rem;letter-spacing:.18em;color:var(--muted)}
+.chapter>p{margin:.2rem 0}
+.resource-panel{display:grid;grid-template-columns:1fr 1fr;gap:.5rem .8rem;background:linear-gradient(145deg,#1d233b,#20243a);border:1px solid var(--border);padding:12px 16px}
+.resource-total,.production-rate{text-align:center}
+.resource-total strong,.production-rate strong{display:block;font-size:clamp(1.8rem,5vw,2.8rem);overflow-wrap:anywhere;font-variant-numeric:tabular-nums;line-height:1.2}
+.resource-total strong{color:var(--accent)}
+.production-rate strong{color:var(--mint)}
+.production-rate small{font-size:.75rem}
+.formula-panel{grid-column:1/-1;text-align:center;border-top:1px solid var(--border);padding-top:7px}
+.formula-panel p{font:clamp(1.15rem,3.4vw,1.75rem) Georgia,serif;color:var(--primary);overflow-wrap:anywhere;margin:.25rem 0}
+.formula-panel>small{font-size:.82rem;color:var(--muted)}
+.objective,.card{padding:12px;background:var(--panel);border:1px solid var(--border);margin:8px 0}
+.objective h2,.card h3{margin:.25rem 0;color:var(--primary);font-family:Georgia,serif}
+.objective p{margin:.35rem 0}
+.objective progress{width:100%;height:10px;accent-color:#9fceb0}
+.clicker{display:flex;flex-direction:column;align-items:center;justify-content:center;width:clamp(108px,16vw,132px);height:clamp(108px,16vw,132px);margin:12px auto 0;border-radius:50%;border:2px solid #b8a8e5;background:radial-gradient(circle at 35% 30%,#51476d,#27243d 68%);box-shadow:0 0 28px #a99ad933,inset 0 0 20px #ddd3ff1c;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.clicker:active{transform:scale(.96);background:#51476d}
+.clicker span{font:2.2rem Georgia,serif;color:var(--primary)}
+.clicker small{letter-spacing:.2em;color:var(--muted)}
+.click-hint{text-align:center;color:var(--muted);font-size:.82rem;margin:3px 0 8px}
+.tabs{display:flex;gap:6px;margin:8px 0;border-bottom:1px solid var(--border)}
+.tabs button{text-transform:capitalize;padding:.45rem .75rem;min-height:38px}
+.tabs button.selected{color:var(--primary);border-bottom:2px solid var(--accent)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.producer{margin:0}
+.producer p{margin:.3rem 0}
+.producer button,.upgrade-row button,.objective button{min-height:38px;padding:.45rem .7rem}
+.upgrade-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.upgrade-groups .card{margin:0}
+.upgrade-groups .card:last-child:nth-child(odd){grid-column:1/-1}
+.upgrade-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--border);padding:.45rem 0;margin:.35rem 0}
+.upgrade-row span{display:grid;gap:2px}
+.upgrade-row small{color:var(--muted);line-height:1.35}
+.version{text-align:right;color:var(--muted);font-size:.72rem;letter-spacing:.05em;margin-top:10px}
+.proof{border-color:var(--gold)}
+@media(max-width:700px){
+ .chapter{padding:0 0 8px}
+ .wordmark{font-size:1.35rem}
+ .resource-panel{padding:10px 9px;gap:.4rem}
+ .resource-total strong,.production-rate strong{font-size:clamp(1.45rem,7vw,2.1rem)}
+ .cards,.upgrade-groups{grid-template-columns:1fr}
+ .upgrade-groups .card:last-child:nth-child(odd){grid-column:auto}
+ .upgrade-row{align-items:flex-start;flex-direction:column;gap:7px}
+ .upgrade-row button{width:100%}
+}
 </style>
