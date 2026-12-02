@@ -2,7 +2,7 @@
 
 Run `npm ci` and `npm run dev` from the project directory. Open the localhost address printed by Vite. Choose **Begin Discovery** or **Skip introduction**.
 
-**Observe** gives one Unit per activation. Use your first five Units to purchase variable a and start automatic production. Available Units are what you can spend. Run Units track all Units generated in this run, including those already spent. Lifetime Units track generation across your progress.
+**Observe** gives one Unit per activation and remains available throughout the game. Use five Units to purchase variable a and start automatic production; you can keep observing while production continues. Available Units are what you can spend. Run Units track all Units generated in this run, including those already spent. Lifetime Units track generation across your progress.
 
 **Buy 1** purchases one variable level. **Buy Max** shows the number of levels and their combined price. Upgrades are one-time purchases that change costs, production or a progression requirement.
 

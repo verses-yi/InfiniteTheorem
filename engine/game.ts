@@ -86,7 +86,7 @@ function evaluate(s:State) {
   }
 }
 export function observe(s:State) {
-  if((s.levels.a>0||s.observed>=s.config.manualLimit)&&!s.config.historical)return false;
+  if(!Number.isSafeInteger(s.observed+1))return false;
   s.observed++;s.revision++;s.balance+=UNIT;s.run+=UNIT;s.lifetime+=UNIT;evaluate(s);return true;
 }
 const schedules = new Map<string,bigint[]>();

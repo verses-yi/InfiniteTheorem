@@ -11,7 +11,7 @@ const props=defineProps<{state:State;revision:number;notation:'compact'|'standar
 const emit=defineEmits<{purchase:[id:'a'|'b'|'c',mode:'one'|'max'];observe:[]}>();
 const production=computed(()=>{void props.revision;return derived(props.state)});
 const available=computed(()=>variables.filter(id=>unlocked(props.state,id)));
-const firstPurchase=computed(()=>preview(props.state,'a'));
+const firstPurchase=computed(()=>{void props.revision;return preview(props.state,'a')});
 const firstCost=computed(()=>amount(props.state.config.prices.a));
 const formatted=(n:bigint)=>formatUnits(n,props.notation);
 const rate=computed(()=>new Intl.NumberFormat('en-US',{notation:props.notation,maximumFractionDigits:2}).format(production.value.rate));
@@ -25,12 +25,12 @@ const formula=computed(()=>{const {stage,k,q,multiplier}=production.value;const 
       <div class="resource-total"><span>AVAILABLE UNITS</span><strong>{{ formatted(state.balance) }}</strong></div>
       <div class="production-rate"><span>PRODUCTION</span><strong>{{ rate }} <small>U/s</small></strong></div>
       <section v-if="state.levels.a" class="formula-panel"><span>CURRENT EXPRESSION</span><p>P = {{ formula.base }}<sup>{{ formula.exponent }}</sup><template v-if="formula.multiplier"> × {{ formula.multiplier }}</template></p></section>
-      <button v-if="!state.levels.a" class="observe-button" :disabled="state.observed>=state.config.manualLimit" @click="emit('observe')">Observe <span>+1 Unit</span></button>
+      <button class="observe-button" @click="emit('observe')">Observe <span>+1 Unit</span></button>
       <button v-if="!state.levels.a" class="first-purchase" :disabled="!firstPurchase.count" @click="emit('purchase','a','one')">Start automatic production <span>Buy Variable a · {{ formatted(firstCost) }} Units</span></button>
       <details v-if="state.levels.a" class="breakdown"><summary>Production breakdown</summary><p>{{ available.map(id=>id+' = '+production[id].toLocaleString('en-US',{maximumFractionDigits:3})).join(' · ') }}</p><p>{{ production.stage>=3?'κ = '+production.k.toFixed(2)+' · ':'' }}{{ production.stage>=4?'q = '+production.q.toFixed(2)+' · ':'' }}Raw {{ production.raw.toLocaleString('en-US',{maximumFractionDigits:3}) }} U/s · ×{{ production.multiplier.toFixed(3) }}</p><p>Run {{ formatted(state.run) }} U · Lifetime {{ formatted(state.lifetime) }} U</p></details>
     </section>
     <section v-if="state.levels.a" class="variables-panel"><div class="section-heading"><h2>Variables</h2><span>GROWTH PARAMETERS</span></div><div class="variable-grid"><VariableCard v-for="id in available" :key="id" :id="id" :state="state" :revision="state.revision" @purchase="(id,mode)=>emit('purchase',id,mode)"/></div></section>
-    <p v-else class="opening-note">{{ firstPurchase.count ? 'Purchase Variable a to begin automatic production.' : 'Observe up to five Units, then purchase Variable a to begin automatic production.' }}</p>
+    <p v-else class="opening-note">{{ firstPurchase.count ? 'Purchase Variable a to begin automatic production. Observe remains available afterward.' : 'Observe to add Units, then purchase Variable a to begin automatic production.' }}</p>
   </div>
 </template>
 

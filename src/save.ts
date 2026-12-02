@@ -36,7 +36,7 @@ export function decode(raw: string, developer = false) {
   if (!s || typeof data.started !== 'boolean' || !integer(s.time) || !integer(s.revision) ||
       !(s.wallCursor === null || integer(s.wallCursor)) ||
       !(s.firstAt === null || integer(s.firstAt, 0, s.time)) ||
-      !integer(s.observed, 0, state.config.manualLimit) ||
+      !integer(s.observed) ||
       !variables.every(id => integer(s.levels?.[id], 0, state.config.caps[id])) ||
       !Array.isArray(s.events) || !s.events.every((e: any) => e && integer(e.time, 0, s.time) && typeof e.kind === 'string' && typeof e.id === 'string')) {
     throw new Error('Invalid game state');

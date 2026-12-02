@@ -21,7 +21,7 @@ export type Config = {
   costs:Record<Upgrade,number>; effects:Record<Upgrade,number>;
   step:number; powerLevels:number; convergenceK:number; convergenceQ:number;
   gates:[number,number,number,number,number]; required:[number,number,number,number];
-  goal:number; allLaws:boolean; historical:boolean; manualLimit:number;
+  goal:number; allLaws:boolean; historical:boolean;
 };
 const record = (values:number[]) => Object.fromEntries(upgradeIds.map((id,i)=>[id,values[i]])) as Record<Upgrade,number>;
 const base:Config = {
@@ -30,7 +30,7 @@ const base:Config = {
   costs:record([12,45,70,100,260,160,240,350,650,900,2500,4500,7500,10000,18000,1000,1000,12000]),
   effects:record([1.5,.05,1.4,3,1.6,1.5,.04,4,.05,1.25,1.25,.02,.1,5,0,1.35,1.2,1.15]),
   step:.1,powerLevels:10,convergenceK:.05,convergenceQ:.1,
-  gates:[50,250,1000,2000,25000],required:[5,3,4,8],goal:1000000,allLaws:true,historical:false,manualLimit:5,
+  gates:[50,250,1000,2000,25000],required:[5,3,4,8],goal:1000000,allLaws:true,historical:false,
 };
 export const configs:Record<string,Config> = {};
 function add(id:string, edits:Partial<Config>={}, from=base) { return configs[id]={...from,...edits,id}; }
