@@ -1,7 +1,7 @@
 # Infinite Theorem — v0.01 visual design
 
-The playable Expression screen keeps the celestial visual identity: a deep indigo field, lavender typography and geometry, mint production values, and restrained gold accents. Georgia is used for the title and numerical expression; the system sans stack keeps the app self-contained and available offline.
+The playable Expression screen keeps the celestial visual identity: a deep indigo field, lavender typography and geometry, mint production values, and restrained gold accents. Georgia is used for the title and symbolic expression; the system sans stack keeps the app self-contained and available offline.
 
-The layout retains the existing header and centered chapter treatment, prominent resource panel, decorative celestial header art, bordered cards, and responsive spacing. The +1 Unit control is a circular centerpiece. Producer and upgrade cards stack to one column below 700px.
+The layout retains the existing header and centered chapter treatment, prominent resource panel, decorative celestial header art, bordered cards, and responsive spacing. The +1 Unit control is a circular centerpiece. The symbolic polynomial keeps x and x² legible in the resource panel; producer and upgrade cards stack to one column below 700px.
 
 Design tokens live in `src/style.css`. The active game view and its controls are in `src/ExpressionScreen.vue`; shared gameplay calculations are in `engine/game.ts`, with economy values in `engine/content.ts`.

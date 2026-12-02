@@ -6,6 +6,6 @@ Press **Begin Discovery** to start Expression with 0 Units and 0 Units/sec. The 
 
 Buy producers and upgrades with current spendable Units. The Next Discovery card shows the next available discovery and its current affordability. Discoveries unlock producers but do not grant them for free. The upgrades tab reveals amplification and efficiency upgrades as their producers become available.
 
-Factor multiplies passive production. Exponent increases toward 2 with diminishing returns. Neither changes manual clicks. After all four discoveries, hold 25,000,000 spendable Units to unlock **Discover Proof**. Confirming it awards one Proof and resets Expression progress.
+The expression develops from a Constant into a polynomial using `x` and `x²`. Its coefficients reflect owned producers and amplification upgrades; production evaluates the expression at x = 10. Factor multiplies the whole polynomial, and Exponent raises Factor with diminishing returns. Neither changes manual clicks. After all four discoveries, hold 25,000,000 spendable Units to unlock **Discover Proof**. Confirming it awards one Proof and resets Expression progress.
 
 Settings contain number formatting, import/export, and the clean-game action. Production can continue offline for up to 24 hours; offline time does not click or make purchases. Developer Mode (`?dev=1`) uses an isolated save.
