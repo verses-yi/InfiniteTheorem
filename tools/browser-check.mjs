@@ -18,6 +18,8 @@ try{
   async function seedOnNextLoad(value,token){await page.addInitScript(({k,v,t})=>{if(!sessionStorage.getItem(t)){localStorage.setItem(k,JSON.stringify(v));sessionStorage.setItem(t,'1');}},{k:key,v:value,t:token});await page.reload();}
 
   await page.goto(origin);
+  assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).touchAction),'manipulation','page-level double-tap zoom is disabled while pinch zoom remains available');
+  assert.equal(await page.getByRole('button',{name:'Begin Discovery'}).evaluate(el=>getComputedStyle(el).touchAction),'manipulation','tap controls suppress double-tap zoom');
   await page.getByRole('button',{name:'Begin Discovery'}).click();
   await page.getByText('AVAILABLE UNITS').waitFor();
   assert.equal(await page.getByRole('button',{name:'Generate one Unit'}).isEnabled(),true);

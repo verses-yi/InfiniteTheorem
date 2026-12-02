@@ -11,7 +11,10 @@ try{
  browser=await chromium.launch(launch);
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
- await page.goto(origin);await page.getByRole('button',{name:'Begin Discovery'}).click();
+ await page.goto(origin);
+ assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).touchAction),'manipulation','mobile app page suppresses double-tap zoom without disabling pinch zoom');
+ assert.equal(await page.getByRole('button',{name:'Begin Discovery'}).evaluate(el=>getComputedStyle(el).touchAction),'manipulation');
+ await page.getByRole('button',{name:'Begin Discovery'}).click();
  await page.getByText('AVAILABLE UNITS').waitFor();
  for(let i=0;i<3;i++)await page.getByRole('button',{name:'Generate one Unit'}).click();
  const playerKey='infinite-theorem:expression:player';
