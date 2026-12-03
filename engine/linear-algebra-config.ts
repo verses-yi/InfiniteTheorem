@@ -12,7 +12,7 @@ export const LINEAR_ALGEBRA_CONFIG={
   {id:'series-north',name:'North proof adapter',proofId:'geometric-growth',description:'Reuse a saved Doubling plan to double North input.',source:'north'},
   {id:'series-south',name:'South proof adapter',proofId:'geometric-decay',description:'Reuse a saved Fading Echo plan to double South input.',source:'south'},
  ],
- upgrades:[{id:'wide-manifold',name:'Wide Manifold',cost:8,description:'Increase each source from four to six splitter points while keeping its allocation total visible.'}],
+ upgrades:[{id:'wide-manifold',name:'Wide Manifold',cost:8,description:'Increase each source from four to six splitter points. The extra points make finer splits available.'},{id:'series-adapter',name:'Series Adapter Kit',cost:8,description:'Reuse a saved Series plan to change one input profile after the first routes are recorded.'}],
 } as const;
 export type LinearAdapterId=typeof LINEAR_ALGEBRA_CONFIG.adapters[number]['id'];
 export type LinearUpgradeId=typeof LINEAR_ALGEBRA_CONFIG.upgrades[number]['id'];

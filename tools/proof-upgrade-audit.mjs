@@ -8,7 +8,7 @@ import {validateAlgebraSession} from '../engine/algebra.ts';
 import {assignAlgebraUtility,buyAlgebraUpgrade,claimEngineInterpretation,claimGeometryReadiness,deriveAlgebra,equipAlgebraEngine,submitAlgebraAnswer,submitPolynomialRoots} from '../engine/algebra.ts';
 import {buyGeometryUpgrade,claimGeometryCapstone,claimGeometryStudy,geometryStats,setGeometryAffinity,toggleGeometryCell,validateGeometrySession} from '../engine/geometry.ts';
 import {advanceSeriesPlanStep,buySeriesUpgrade,commitSeriesWindow,setSeriesHorizon,setSeriesRecipe,validateSeriesSession} from '../engine/series.ts';
-import {buyLinearUpgrade,configureLinearMatrix,runLinearPlan,validateLinearSession} from '../engine/linear-algebra.ts';
+import {buyLinearUpgrade,claimLinearContract,chooseLinearContractMode,configureLinearMatrix,runLinearPlan,selectLinearAdapter,evaluateLinearContract,validateLinearSession} from '../engine/linear-algebra.ts';
 import {advanceUnification,buyConvergenceLens,claimUnificationEnding,chooseUnification,unificationPreview,validateUnificationSession} from '../engine/unification.ts';
 import {defaults,decode,encode} from '../src/save.ts';
 
@@ -159,9 +159,18 @@ if(targetArg||targetsArg){
   assert(route.linearAlgebraSession.surgeClaimed,'Focused plan should earn the surge receipt');
   act('Linear Algebra','Route balanced [2,2;2,2]',()=>configureLinearMatrix(route.linearAlgebraSession,[2,2,2,2]));
   act('Linear Algebra','Run balanced plan',()=>runLinearPlan(route.linearAlgebraSession));
-  assert(route.linearAlgebraSession.balanceClaimed&&route.linearAlgebraSession.unificationReady,'Distinct focused and balanced plans should unlock Unification');
+  assert(route.linearAlgebraSession.balanceClaimed&&route.linearAlgebraSession.capstoneClaimed&&!route.linearAlgebraSession.unificationReady,'New saves require the Adapter Contract after the two core receipts');
+  act('Linear Algebra','Buy Series Adapter Kit from earned Charge',()=>buyLinearUpgrade(route.linearAlgebraSession,'series-adapter'));
+  act('Linear Algebra','Choose Series Adapter contract route',()=>chooseLinearContractMode(route.linearAlgebraSession,'series-adapter'));
+  act('Linear Algebra','Reuse saved Doubling Sequence profile',()=>selectLinearAdapter(route.linearAlgebraSession,'series-north',route.seriesSession));
+  act('Linear Algebra','Re-run balanced split under new input profile',()=>configureLinearMatrix(route.linearAlgebraSession,[2,2,2,2]));
+  act('Linear Algebra','Run Adapter Contract route',()=>runLinearPlan(route.linearAlgebraSession));
+  assert(evaluateLinearContract(route.linearAlgebraSession).ready,'Contract preview should meet both exact output bands and split constraints');
+  act('Linear Algebra','Claim Adapter Contract',()=>claimLinearContract(route.linearAlgebraSession));
+  assert(route.linearAlgebraSession.contractClaimed&&route.linearAlgebraSession.unificationReady,'The earned contract receipt should unlock Unification');
   act('Linear Algebra','Buy optional Wide Manifold',()=>buyLinearUpgrade(route.linearAlgebraSession,'wide-manifold'),true);
-  act('Linear Algebra','Explore expanded [3,3;3,3] split',()=>configureLinearMatrix(route.linearAlgebraSession,[3,3,3,3]),true);
+  act('Linear Algebra','Explore expanded [4,2;2,4] split',()=>configureLinearMatrix(route.linearAlgebraSession,[4,2,2,4]),true);
+  act('Linear Algebra','Run expanded route',()=>runLinearPlan(route.linearAlgebraSession),true);
   assert(validateLinearSession(route.linearAlgebraSession));chapterTimes['Linear Algebra']={startMs:start,endMs:route.time,elapsedMs:route.time-start};
   reload('Linear Algebra',()=>validateLinearSession(route.linearAlgebraSession));
 
