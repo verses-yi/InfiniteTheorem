@@ -9,7 +9,7 @@
     "simulate": "node engine/simulate.ts",
     "simulate:basic": "node engine/simulate-basic.ts",
     "simulate:proof": "node engine/simulate-proof-layer.ts",
-    "test": "node --test engine/engine.test.ts engine/proof.test.ts engine/testing.test.ts src/save.test.ts src/format.test.ts",
+    "test": "node --test engine/engine.test.ts engine/proof.test.ts engine/testing.test.ts engine/algebra.test.ts src/save.test.ts src/format.test.ts",
     "dev": "vite",
     "build": "vite build",
     "build:testing": "vite build --mode testing",

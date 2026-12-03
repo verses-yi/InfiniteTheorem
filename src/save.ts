@@ -3,11 +3,12 @@ import {derived,fresh} from '../engine/game.ts';
 import type {State} from '../engine/game.ts';
 import {PROOF_CONFIG} from '../engine/proof-config.ts';
 import {configurationNames,proofUpgrades} from '../engine/proof.ts';
+import {validateAlgebraSession} from '../engine/algebra.ts';
 
 export type Settings={notation:'compact'|'standard'|'scientific';reducedMotion:boolean};
 export const defaults:Settings={notation:'compact',reducedMotion:false};
 export const newGame=()=>fresh();
-export function encode(state:State,settings:Settings,started:boolean,developer=false,statistics={activeMs:0,offlineMs:0,clicks:0}){return JSON.stringify({version:6,configuration:config.id,started,settings,developer,statistics,state:{...state,balance:String(state.balance),lifetime:String(state.lifetime),discoveries:[...state.discoveries],doublings:[...state.doublings]}});}
+export function encode(state:State,settings:Settings,started:boolean,developer=false,statistics={activeMs:0,offlineMs:0,clicks:0}){return JSON.stringify({version:7,configuration:config.id,started,settings,developer,statistics,state:{...state,balance:String(state.balance),lifetime:String(state.lifetime),discoveries:[...state.discoveries],doublings:[...state.doublings]}});}
 const integer=(n:unknown,min=0,max=1e300):n is number=>typeof n==='number'&&Number.isFinite(n)&&Number.isInteger(n)&&n>=min&&n<=max;
 const ledger=(n:unknown)=>{if(typeof n!=='string'||!/^(0|[1-9]\d{0,199})$/.test(n))throw new Error('Invalid Units ledger');return BigInt(n);};
 const knownUpgradeIds=new Set<string>(proofUpgrades.map(x=>x.id));
@@ -38,7 +39,8 @@ function hydrateV6(s:any):State{
 }
 export function decode(raw:string,developer=false){
  const data=JSON.parse(raw);if(data?.version===1||data?.version===2||data?.version===3||data?.configuration==='expression-v3')throw new Error('This older Expression save was preserved as a backup. Start a fresh run for the updated playtest configuration.');
- if(![4,5,6].includes(data?.version)||data.configuration!==config.id)throw new Error('Unsupported save version or configuration');if(data.developer&&!developer)throw new Error('Developer saves must stay in Developer Mode');const s=data.state;if(!s||typeof data.started!=='boolean')throw new Error('Invalid game state');const state=data.version===6?hydrateV6(s):migrateLegacy(s,data.version);
+ if(![4,5,6,7].includes(data?.version)||data.configuration!==config.id)throw new Error('Unsupported save version or configuration');if(data.developer&&!developer)throw new Error('Developer saves must stay in Developer Mode');const s=data.state;if(!s||typeof data.started!=='boolean')throw new Error('Invalid game state');const state=data.version>=6?hydrateV6(s):migrateLegacy(s,data.version);
+ if(!validateAlgebraSession(state.algebraSession))throw new Error('Invalid Algebra session');
  if(state.balance<0n||state.lifetime<state.balance||!integer(state.proofs,0,1e100)||state.proofUnlocked!==state.proofAwarded||(state.proofAwarded&&state.proof.lifetimeEarned<1))throw new Error('Inconsistent progression');if(!producerIds.slice(0,3).every(id=>state.purchases[id]===state.owned[id])||state.purchases.factor!==state.owned.factor-1||state.purchases.exponent!==state.owned.exponent-1)throw new Error('Inconsistent producer ownership');
  const settings=data.settings;if(!settings||!['compact','standard','scientific'].includes(settings.notation)||typeof settings.reducedMotion!=='boolean')throw new Error('Invalid settings');derived(state);return {state,settings:settings as Settings,started:data.started,statistics:data.statistics??{activeMs:0,offlineMs:0,clicks:0}};
 }

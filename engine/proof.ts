@@ -131,8 +131,8 @@ function restoreChallengeRun(s:State){const b=(s.proof as any).challengeBackup;i
 export function abandonChallenge(s:State){if(!s.proof.challenge)return false;restoreChallengeRun(s);s.proof.challenge=null;s.revision++;return true;}
 export function completeChallenge(s:State){const id=s.proof.challenge?.id;if(!id||!canCompleteChallenge(s))return false;if(!s.proof.challenges.includes(id)){s.proof.challenges.push(id);s.proof.history.push(`Challenge ${id} completed`);if(id===6)s.proof.algebraEligible=true;}restoreChallengeRun(s);s.proof.challenge=null;s.revision++;return true;}
 
-export function earnAlgebra(s:State){if(!canPrestigeAlgebra(s))return false;const algebra=s.proof.algebra+1,life=s.proof.lifetimeEarned,history=[...s.proof.history,`Algebra established · cycle ${algebra}`];const totalProofs=s.proof.totalProofs??s.proof.lifetimeEarned;
- resetExpression(s);s.proofs=0;s.proof={...fresh().proof,algebra,history,lifetimeEarned:life,totalProofs};s.proofUnlocked=s.proofAwarded=true;s.proof.buyMaxUnlocked=false;s.revision++;return true;}
+export function earnAlgebra(s:State){if(!canPrestigeAlgebra(s))return false;const algebra=s.proof.algebra+1,life=s.proof.lifetimeEarned,history=[...s.proof.history,`Algebra established · cycle ${algebra}`];const totalProofs=s.proof.totalProofs??s.proof.lifetimeEarned,algebraSession=s.algebraSession;
+ resetExpression(s);s.proofs=0;s.proof={...fresh().proof,algebra,history,lifetimeEarned:life,totalProofs};s.algebraSession=algebraSession;s.proofUnlocked=s.proofAwarded=true;s.proof.buyMaxUnlocked=false;s.revision++;return true;}
 export function canPrestigeAlgebra(s:State){return s.proof.algebraEligible&&s.proof.deduction.upgrades.unified>=1&&s.proofs>=PROOF_CONFIG.algebra.proofs&&s.proof.insight>=PROOF_CONFIG.algebra.insight;}
 export function expressionReset(s:State){resetExpression(s);s.revision++;}
 export function acquireProof(s:State){if(!canPrestige(s))return false;return buy(s,preview(s,'proof'));}

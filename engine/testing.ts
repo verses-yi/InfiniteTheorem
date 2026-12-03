@@ -1,5 +1,7 @@
 import {config,discoveryIds,type Discovery} from './content.ts';
 import {amount,buy,canPrestige,derived,fresh,preview,type State} from './game.ts';
+import {buyAlgebraUpgrade,submitAlgebraAnswer} from './algebra.ts';
+import type {AlgebraUpgradeId} from './algebra-config.ts';
 import {buyIdentity,buyProofUpgrade,buySystemUpgrade,canPrestigeAlgebra,challengeRequirements,challengeSpecs,completeChallenge,deductionSpecs,discoverTheorem,earnAlgebra,identitySpecs,optimizationEffectiveOutput,proofUpgrades,startChallenge,systemUpgradeCost,knowledgeCost,buyKnowledge} from './proof.ts';
 
 export type TestingLayerId=string;
@@ -90,10 +92,18 @@ const proofMeta:Record<string,[string,string]>={
 const proofCheckpoints:TestingCheckpoint[]=[...Object.entries(proofMeta).map(([id,[name,summary]])=>({id,name,summary,create:()=>createProofCheckpoint(id)})),...challengeSpecs.map((x,i)=>({id:`challenge-${i+1}`,name:`Challenge ${i+1} · ${x.name}`,summary:`Valid progression through Challenge ${i} with the selected Challenge active.`,create:()=>createProofCheckpoint(`challenge-${i+1}`)}))];
 const validateExpression=(s:State)=>s.config===config.id&&!s.proof.challenge&&Number.isFinite(derived(s).rate);
 const validateProof=(s:State)=>s.config===config.id&&s.proofAwarded&&Number.isFinite(derived(s).rate);
+function algebraCheckpoint(id:string){const s=fresh();s.proof.algebra=1;s.proofUnlocked=s.proofAwarded=true;s.proof.lifetimeEarned=s.proof.totalProofs=1;s.proof.prestiges=1;if(id==='fresh-algebra')return s;if(id==='first-engine'||id==='first-upgrade'){submitAlgebraAnswer(s.algebraSession,'balance-one',4);if(id==='first-upgrade')buyAlgebraUpgrade(s.algebraSession,'lemma-network');return s;}throw new Error(`Unknown Algebra checkpoint ${id}`);}
+const algebraCheckpoints:TestingCheckpoint[]=[
+ {id:'fresh-algebra',name:'Fresh Algebra · first equation',summary:'Algebra is open, the first equation is ready, and no Solutions or solve claims are granted.',create:()=>algebraCheckpoint('fresh-algebra')},
+ {id:'first-engine',name:'First engine equipped',summary:'The first equation has been correctly solved once; 12 Solutions and the 1/sec Balance Engine are available.',create:()=>algebraCheckpoint('first-engine')},
+ {id:'first-upgrade',name:'First upgrade · steady route',summary:'The first equation is solved and Lemma Network adds +2 Solutions/sec with the Balance Engine.',create:()=>algebraCheckpoint('first-upgrade')},
+];
+const validateAlgebra=(s:State)=>s.config===config.id&&s.proof.algebra>0&&s.proofUnlocked&&s.proofAwarded&&s.proof.lifetimeEarned>0&&Number.isFinite(s.algebraSession.solutions)&&Number.isFinite(derived(s).rate);
 export const testingLayers:TestingLayerDefinition[]=[];
 export function registerTestingLayer(layer:TestingLayerDefinition){const index=testingLayers.findIndex(x=>x.id===layer.id);if(index<0)testingLayers.push(layer);else testingLayers[index]=layer;return layer;}
 registerTestingLayer({id:'expression',name:'Expression',currencies:['Units'],systems:['linearDiscovery','quadraticDiscovery','distribution','exponentiation'],controls:['currency','producer quantities','upgrades','systems','prestige','production inspection','time simulation','custom checkpoints'],fresh:()=>expressionCheckpoint('fresh-expression'),stages:{fresh:'fresh-expression',early:'linear-unlocked',mid:'quadratic-unlocked',late:'exponent-unlocked',prePrestige:'ready-proof'},checkpoints:expressionCheckpoints,validate:validateExpression});
 registerTestingLayer({id:'proof',name:'Proof',currencies:['Units','Proofs','Knowledge','Insight'],systems:['optimization','weighted','induction','equivalence','deduction','challenges','algebra'],controls:['currency','producer quantities','upgrades','systems','variables','challenges','prestige','automation','production inspection','time simulation','custom checkpoints'],fresh:()=>createProofCheckpoint('fresh-proof'),stages:{fresh:'fresh-proof',early:'early-proof',mid:'mid-proof',late:'late-proof',prePrestige:'ready-algebra'},checkpoints:proofCheckpoints,validate:validateProof});
+registerTestingLayer({id:'algebra',name:'Algebra',currencies:['Solutions'],systems:['balance-one','balance-two','exploration','lemma-network','engine-slot'],controls:['currency','upgrades','equations','engines','time simulation','custom checkpoints'],fresh:()=>algebraCheckpoint('fresh-algebra'),stages:{fresh:'fresh-algebra',early:'first-engine',mid:'first-upgrade',late:'first-upgrade',prePrestige:'fresh-algebra'},checkpoints:algebraCheckpoints,validate:validateAlgebra});
 export function getTestingLayer(id:TestingLayerId){const found=testingLayers.find(x=>x.id===id);if(!found)throw new Error(`Testing layer is not registered: ${id}`);return found;}
 export function createTestingCheckpoint(layer:TestingLayerId,id:string){const def=getTestingLayer(layer),point=def.checkpoints.find(x=>x.id===id);if(!point)throw new Error(`Unknown ${def.name} checkpoint: ${id}`);const s=point.create();if(!def.validate(s))throw new Error(`Generated checkpoint failed ${def.name} validation: ${point.name}`);return s;}
 export function validateTestingState(layer:TestingLayerId,s:State){return getTestingLayer(layer).validate(s);}

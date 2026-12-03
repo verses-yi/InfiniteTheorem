@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import {defineAsyncComponent,ref} from 'vue';
+import {defineAsyncComponent,ref,watch} from 'vue';
 import {config} from '../engine/content.ts';
 import {createController} from './controller.ts';
 import CelestialHeader from './CelestialHeader.vue';
 import ExpressionScreen from './ExpressionScreen.vue';
 import ProofScreen from './ProofScreen.vue';
+import AlgebraScreen from './AlgebraScreen.vue';
 import {duration,formatUnits} from './format.ts';
 const game=createController();
 const DeveloperPanel=(import.meta.env.DEV||import.meta.env.MODE==='testing')?defineAsyncComponent(()=>import('./DeveloperPanel.vue')):null;
@@ -12,10 +13,13 @@ const {state,settings,ready,recovery,ownsSave,started,status,offline,developer,s
 document.title=`Infinite Theorem — ${config.gameVersion}`;
 const panel=ref<'game'|'settings'|'developer'>('game');
 const gameLayer=ref<'expression'|'proof'>('expression');
+const algebraLayer=ref(false);
+watch(()=>game.state.value.proof.algebra,(count)=>{algebraLayer.value=count>0;},{immediate:true});
 const fmt=(n:bigint)=>formatUnits(n,settings.value.notation);
 function download(contents:string,filename:string){const url=URL.createObjectURL(new Blob([contents],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function importFile(event:Event){const input=event.target as HTMLInputElement;try{const file=input.files?.[0];if(file)game.importSave(await file.text());}catch(error){status.value='Import failed. '+String(error);}finally{input.value='';}}
 function reset(){if(window.confirm('Start a clean Expression run? Existing backups will remain available.')){game.reset();panel.value='game';}}
+function selectLayer(layer:'expression'|'proof'){algebraLayer.value=false;gameLayer.value=layer;}
 </script>
 <template><div class="shell" :class="{still:settings.reducedMotion}">
  <header><a href="#" @click.prevent="panel='game'" class="brand"><CelestialHeader/><span>Infinite Theorem</span></a><nav aria-label="Main navigation"><button v-if="ownsSave" @click="panel=panel==='settings'?'game':'settings'">Settings</button><button v-if="developer&&started" @click="panel=panel==='developer'?'game':'developer'">Developer</button></nav></header>
@@ -26,5 +30,5 @@ function reset(){if(window.confirm('Start a clean Expression run? Existing backu
   </section>
   <section v-else-if="!started" class="opening"><p>Before everything, there was nothing.</p><p>And then, there was possibility.</p><p v-if="status" class="legacy-note" role="status">{{status}}</p><button class="primary" @click="game.begin">Begin Discovery</button><small class="opening-version">{{config.gameVersion}}</small></section>
   <component v-else-if="developer&&panel==='developer'" :is="DeveloperPanel" :game="game" @reset="reset" @export="download"/>
-  <template v-else><nav v-if="panel==='game'&&state.proofUnlocked" class="layer-nav"><button :class="{selected:gameLayer==='expression'}" @click="gameLayer='expression'">Expression</button><button :class="{selected:gameLayer==='proof'}" @click="gameLayer='proof'">Proof</button></nav><section v-if="offline" class="card summary" role="status"><h2>While you were away</h2><p>{{duration(offline.elapsed)}} away · +{{fmt(offline.gain)}} Units</p><button @click="offline=undefined">Dismiss</button></section><ExpressionScreen v-if="panel==='game'&&gameLayer==='expression'" :state="state" :revision="state.revision" :notation="settings.notation" :game-version="config.gameVersion" @observe="game.observe" @purchase="game.purchase" @buymax="game.buyMax" :buy-max-unlocked="state.proof.buyMaxUnlocked"/><ProofScreen v-if="panel==='game'&&gameLayer==='proof'&&state.proofUnlocked" :state="state" :revision="state.revision" :game-version="config.gameVersion" @update="game.touch"/></template>
+  <template v-else><nav v-if="panel==='game'&&state.proofUnlocked" class="layer-nav"><button :class="{selected:!algebraLayer&&gameLayer==='expression'}" @click="selectLayer('expression')">Expression</button><button :class="{selected:!algebraLayer&&gameLayer==='proof'}" @click="selectLayer('proof')">Proof</button><button v-if="state.proof.algebra>0" :class="{selected:algebraLayer}" @click="algebraLayer=true">Algebra</button></nav><section v-if="offline" class="card summary" role="status"><h2>While you were away</h2><p>{{duration(offline.elapsed)}} away · +{{fmt(offline.gain)}} Units</p><button @click="offline=undefined">Dismiss</button></section><ExpressionScreen v-if="panel==='game'&&!algebraLayer&&gameLayer==='expression'" :state="state" :revision="state.revision" :notation="settings.notation" :game-version="config.gameVersion" @observe="game.observe" @purchase="game.purchase" @buymax="game.buyMax" :buy-max-unlocked="state.proof.buyMaxUnlocked"/><ProofScreen v-if="panel==='game'&&!algebraLayer&&gameLayer==='proof'&&state.proofUnlocked" :state="state" :revision="state.revision" :game-version="config.gameVersion" @update="game.touch"/><AlgebraScreen v-if="panel==='game'&&algebraLayer&&state.proof.algebra>0" :state="state" :revision="state.revision" :game="game" :game-version="config.gameVersion"/></template>
  </main></div></template>

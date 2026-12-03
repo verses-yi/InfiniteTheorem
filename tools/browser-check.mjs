@@ -23,6 +23,7 @@ try{
   assert.equal(await page.getByRole('button',{name:'Begin Discovery'}).evaluate(el=>getComputedStyle(el).touchAction),'manipulation','tap controls suppress double-tap zoom');
   await page.getByRole('button',{name:'Begin Discovery'}).click();
   await page.getByText('AVAILABLE UNITS').waitFor();
+  assert.equal(await page.getByRole('button',{name:'Algebra',exact:true}).count(),0,'fresh pre-Algebra saves do not expose Algebra early');
   assert.equal(await page.getByRole('button',{name:'Generate one Unit'}).isEnabled(),true);
   assert.equal(await page.getByText('v0.02 — Proof').count(),1);
   assert.equal(await page.getByText('Infinite Theorem',{exact:true}).count(),1);
@@ -209,9 +210,16 @@ try{
   await legacyPage.getByText(/preserved in a legacy backup/).waitFor();
   await legacyPage.getByRole('button',{name:'Begin Discovery'}).click();
   const preserved=await legacyPage.evaluate(k=>({current:JSON.parse(localStorage.getItem(k)),legacy:localStorage.getItem(k+':legacy-backup')}),key);
-  assert.equal(preserved.current.version,6);
+  assert.equal(preserved.current.version,7);
   assert(preserved.legacy,'the pre-rebalance save must stay recoverable');
   await legacyContext.close();
+
+  const algebraContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),algebraPage=await algebraContext.newPage();algebraPage.on('pageerror',e=>errors.push(e.message));
+  const unlockedState=fresh();unlockedState.proof.algebra=1;unlockedState.proofUnlocked=unlockedState.proofAwarded=true;unlockedState.proof.lifetimeEarned=unlockedState.proof.totalProofs=1;unlockedState.proof.prestiges=1;
+  const algebraV6=JSON.parse(encode(unlockedState,defaults,true));algebraV6.version=6;delete algebraV6.state.algebraSession;
+  await algebraPage.addInitScript(({k,v})=>localStorage.setItem(k,JSON.stringify(v)),{k:key,v:algebraV6});await algebraPage.goto(origin);await algebraPage.getByRole('heading',{name:'Balance and transform'}).waitFor();
+  let migratedAlgebra=await algebraPage.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);assert.equal(migratedAlgebra.state.proof.algebra,1);assert.equal(migratedAlgebra.state.algebraSession.solutions,0);assert.deepEqual(migratedAlgebra.state.algebraSession.solved,[]);assert.equal(migratedAlgebra.version,7);
+  await algebraPage.locator('#answer-balance-one').fill('4');await algebraPage.locator('#answer-balance-one').press('Enter');migratedAlgebra=await algebraPage.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);assert.equal(migratedAlgebra.state.proof.algebra,1);assert.equal(migratedAlgebra.state.algebraSession.solutions,12,'legacy unlocked Algebra receives only the new first-solve reward, without replaying prestige');assert.equal(await algebraPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await algebraContext.close();
 
   const proofContext=await browser.newContext({viewport:{width:1280,height:900}}),proofPage=await proofContext.newPage();proofPage.on('pageerror',e=>errors.push(e.message));
   const proofState=createTestingCheckpoint('proof','fresh-proof');proofState.proofs=10;proofState.proof.spent=1;proofState.proof.lifetimeEarned=10;proofState.proof.cycleEarned=1;proofState.proof.totalProofs=10;proofState.balance=proofState.lifetime=amount(1000);
