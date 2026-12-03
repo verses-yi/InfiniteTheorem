@@ -1,0 +1,70 @@
+# Full progression playability audit
+
+**Audited baseline:** `77ec362de5518811076d6ea6dd66a109e999eb48` on `codex/algebra-first-playtest`.  
+**Audit update:** current branch after the follow-up UI correction. This is a development audit, not a release sign-off.
+
+## Result
+
+The feature path can be exercised from the app shell through all chapter checkpoints, and each authored chapter has tested, actionable completion routes. This audit did **not** verify one continuous natural save from a fresh start through the Unification ending. The available full-game simulator ends at the first Proof prestige; the later Developer Testing checkpoints directly construct currencies and prerequisites. Treating those checkpoints as a fresh full run would be misleading. A natural Proof-to-Algebra route and the full run’s overall duration remain unverified.
+
+The earliest quantified wall is Expression → first Proof. The existing efficient-active model reaches it in **34.82 virtual minutes**, with five opening clicks, 163 meaningful purchases, and **98.34%** of virtual time in periods where its declared meaningful-action heuristic finds nothing affordable. The longest such interval is **53.24 seconds**. That is a model result, not observed player time. A semi-idle policy (650ms decisions during a 4-second window every 45 seconds) reaches first Proof in **30.82 virtual minutes**, with five opening clicks, 180 meaningful purchases, 9.67% mandatory wait, and a 9.14-second longest mandatory wait. Its 264 purchases include 84 purchases classified as non-meaningful by the model’s heuristic. That difference points to an early upgrade/purchase-choice audit, not a reason to inflate later prices.
+
+The modeled first useful purchase occurs about 1.2 seconds after starting, after the five 250ms opening taps. The first Proof, not the first useful action, is the wait-heavy gate. Semi-idle is faster in this deterministic model because accumulated funds allow a burst of purchases; neither run represents observed human behavior. Both stop at the same first Proof and say nothing about full-run active hours.
+
+## Verified gates and route coverage
+
+The old Algebra gate remains implemented in `engine/proof-config.ts` and `engine/proof.ts`: Challenge VI completion (which sets Algebra eligibility), Unified Reasoning, at least `1e100` spendable Proofs, and at least `1e50` Insight are all required. Challenge VI itself requires the prior five challenges, Mathematical Unification, all 16 Proof upgrades, and a `1e100` Unit challenge target. The pre-Unified Insight cap is `1e49`; Unified Reasoning removes that cap. These requirements are code-verified, but this audit did not reach them from a natural save.
+
+The locally exercised chapter paths are action-based, not passive timers:
+
+- **Algebra:** solve the starter equation; choose the active derive/engine utility route; solve the second equation once; factor the guided polynomial; claim its interpretation and Algebra capstone.
+- **Geometry:** edit a connected region; claim area and boundary studies; buy the plot; arrange a four-cell T; claim the capstone.
+- **Series:** commit a two-term decaying window for the burst objective, then a three-term growing window for the accumulation objective. Steps can be advanced immediately in testing; normal engine time accrues terms without requiring long offline waits.
+- **Linear Algebra:** run a focused route and a distinct balanced route. The routing inputs conserve each source’s allocation total; both receipts are exact-once.
+- **Unification:** choose a footprint, schedule, and feedback setting; advance six explicit recurrence steps; claim the ending. The finale can be replayed without clearing its original receipt, and the earlier routing board remains editable.
+
+The chapter-specific unit tests and the 390px Developer Testing browser flow validate these state transitions using dedicated checkpoints. Those checkpoints are deliberately isolated and seed chapter prerequisites; they prove local chapter and UI behavior only, not natural cross-layer pacing. The app offers many discrete Proof decisions (producer purchases, Optimisation allocation, Induction upgrades, identities, theorem ordering, and challenge entry/completion); a reproducible policy for those choices across all six challenges is the outstanding requirement for a continuous deterministic run.
+
+## Fresh-run model and limits
+
+`tools/progression-audit.mjs` starts only from `fresh()` and uses the same `advance`, `click`, `preview`, `buy`, `derived`, candidate scoring, and action-selection functions as the engine. It accelerates **elapsed game time** by jumping between affordability and policy-action events; it does not grant currencies or directly modify game state. The five opening taps and each policy interval are modeled inputs. Its scope ends at the first Proof because the existing action policy doesn’t model later player choices and challenge puzzles.
+
+Run it with:
+
+```sh
+node tools/progression-audit.mjs
+```
+
+The source `engine/simulate.ts` was not modified. The audit did not find a supported, deterministic, non-fixture route through Proof’s complete prerequisite graph. Do not use the `ready-algebra`, `challenge-*`, `final-insight`, or chapter checkpoint states as evidence for a fresh run; they intentionally inject currencies or completed prerequisites.
+
+## Migration and interface checks
+
+An isolated schema-11 Proof save fixture migrated to schema 12 in a new browser context. Proof currency and Proof progression were unchanged, new Unification fields initialized blank, and the Algebra/Geometry/Series ledgers remained at their default values. This did **not** open or rewrite Irene’s actual browser save. The earlier schema migration and normal-save isolation tests also pass.
+
+The mobile-width Developer Testing flow initially failed while editing a routing value after a saved route. The routing fields listened only for `change`; the test’s mobile-style edit did not commit until blur. They now respond to `input`, and the flow passes through changed-route receipts and Unification. This fixes preview responsiveness and avoids a confusing tap-to-edit/tap-to-preview sequence.
+
+## Release-readiness assessment
+
+This is a **launchable playtest prototype**, not yet evidence of a meaningfully balanced first release. Chapter mechanics and local progression are implemented and tested, but the core full-run Proof funnel has not been measured beyond its first prestige. The first gate’s modeled 98.34% mandatory wait is a substantial pacing concern; the semi-idle model is less wait-heavy but still requires many repeated purchases. No one-month or 12–18-hour playtime claim is supported. Avoid extending content or increasing prices until a continuous route exposes where the real bottleneck lies.
+
+Recommended next evidence before release:
+
+1. Build a deterministic Proof policy that performs legal, visible choices across all six challenges and Algebra prestige, without setting resources or calling Developer Testing fixture helpers.
+2. Record continuous active and burst-play routes from fresh state; report virtual elapsed time, action count by type, longest intervals with no useful action, and bottleneck requirements separately from observed hands-on time.
+3. Have a human play the fresh flow through the phone entry point and record actual engagement, confusion, and purchase choice; the engine model cannot estimate human session duration.
+
+## Reproduction commands
+
+```sh
+npm test
+npm run build:testing
+npm run build
+node tools/progression-audit.mjs
+BROWSER_EXECUTABLE=/usr/bin/chromium npm run test:browser
+BROWSER_EXECUTABLE=/usr/bin/chromium npm run test:testing-ui
+BROWSER_EXECUTABLE=/usr/bin/chromium npm run test:legacy-save
+npm run build
+npm run test:production
+```
+
+In this container, Playwright’s downloaded browser was absent; `/usr/bin/chromium` was used for browser checks. `test:production` checks the current `dist` directory, so run the production build immediately before it (the testing build also writes to `dist`).
