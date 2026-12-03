@@ -15,7 +15,7 @@ export type TestingCheckpoint={id:string;name:string;summary:string;create:()=>S
 export type TestingLayerDefinition={id:TestingLayerId;name:string;currencies:string[];systems:string[];controls:string[];fresh:()=>State;stages:{fresh:string;early:string;mid:string;late:string;prePrestige:string};checkpoints:TestingCheckpoint[];validate:(state:State)=>boolean};
 
 function setUnits(s:State,n:number){s.balance=amount(n);if(s.lifetime<s.balance)s.lifetime=s.balance;s.revision++;}
-function setProofs(s:State,n:number){s.proofs=n;s.proof.spent=Math.max(s.proof.spent,n);s.proof.cycleEarned=Math.max(s.proof.cycleEarned,n);s.proof.lifetimeEarned=Math.max(s.proof.lifetimeEarned,n);s.proof.totalProofs=Math.max(s.proof.totalProofs,n);if(n>0)s.proofUnlocked=s.proofAwarded=true;s.revision++;}
+function setProofs(s:State,n:number){const amount=Math.ceil(n);s.proofs=amount;s.proof.spent=Math.max(s.proof.spent,amount);s.proof.cycleEarned=Math.max(s.proof.cycleEarned,amount);s.proof.lifetimeEarned=Math.max(s.proof.lifetimeEarned,amount);s.proof.totalProofs=Math.max(s.proof.totalProofs,amount);if(n>0)s.proofUnlocked=s.proofAwarded=true;s.revision++;}
 function setKnowledge(s:State,n:number){s.proof.knowledge=n;s.revision++;}
 function setInsight(s:State,n:number){s.proof.insight=n;s.revision++;}
 function purchaseDiscovery(s:State,id:Discovery){const p=preview(s,id);if(!p.count){setUnits(s,Number(p.cost)/1e9);const refreshed=preview(s,id);if(!refreshed.count||!buy(s,refreshed))throw new Error(`Could not construct valid ${id} checkpoint.`);return;}if(!buy(s,p))throw new Error(`Could not purchase ${id}.`);}

@@ -26,7 +26,7 @@ export const PROOF_CONFIG = {
     upgrades:{capacity:{cost:100,scale:1.8},strengthA:{cost:150,scale:2},strengthB:{cost:150,scale:2},mastery:{cost:500,scale:2.5},weighted:{cost:1e4},m:{cost:1e4,scale:4},n:{cost:1e4,scale:4},proof:{cost:1e5,scale:3},auto:{cost:1e6},reinforcement:{cost:1e4,scale:3}},
   },
   induction: {
-    start:{base:1,growth:2,depth:1}, softcap:20, extendedSoftcap:40,
+    start:{base:1,growth:2,depth:1}, baseMultiplier:2, growthStep:.25, softcap:20, extendedSoftcap:40,
     upgrades:{base:{cost:10,scale:1.8},growth:{cost:25,scale:2.5},depth:{cost:50,scale:2},amplification:{cost:100,scale:2.5},recursive:{cost:250,scale:3},proof:{cost:500,scale:3},strong:{cost:1e4},extended:{cost:1e5},mastery:{cost:1e6,scale:4},auto:{cost:1e7}},
   },
   equivalence: {

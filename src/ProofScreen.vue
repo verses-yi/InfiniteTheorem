@@ -5,7 +5,7 @@ import {producerIds,type Producer} from '../engine/content.ts';
 import {PROOF_CONFIG} from '../engine/proof-config.ts';
 import {layerClass} from './layers.ts';
 import PurchaseButton from './PurchaseButton.vue';
-import {abandonChallenge,buyAutomation,buyConfigurationMastery,buyIdentity,buyKnowledge,buyMaxUpgrade,buyProofUpgrade,buySystemUpgrade,canBuyAutomation,canBuyIdentity,canBuyKnowledge,canBuyProofUpgrade,canBuySystemUpgrade,canCompleteChallenge,canDiscoverTheorem,canPrestigeAlgebra,canStartChallenge,challengeRequirements,challengeSpecs,completeChallenge,configurationExamples,configurationMasteryCost,configurationNames,deductionSpecs,discoverTheorem,insightGenerationRate,inductionRate,knowledgeCost,optimizationEffectiveOutput,optimizationEfficiency,optimizationMaximumOutput,previewBuyMaxUpgrade,proofRewardExponent,proofRewardMultiplier,proofUpgradeRequirements,proofUpgrades,setAllocation,setConfiguration,startChallenge,systemUpgradeCost,systemUpgrades,toggleAutomation,weightedOptimalAllocation,weightedProduct,maximumProduct,earnAlgebra} from '../engine/proof.ts';
+import {abandonChallenge,buyAutomation,buyConfigurationMastery,buyIdentity,buyKnowledge,buyMaxUpgrade,buyProofUpgrade,buySystemUpgrade,canBuyAutomation,canBuyIdentity,canBuyKnowledge,canBuyProofUpgrade,canBuySystemUpgrade,canCompleteChallenge,canDiscoverTheorem,canPrestigeAlgebra,canStartChallenge,challengeRequirements,challengeSpecs,completeChallenge,configurationExamples,configurationMasteryCost,configurationNames,deductionSpecs,discoverTheorem,insightGenerationRate,inductionRate,knowledgeCost,knowledgeUpgradeLevel,optimizationEffectiveOutput,optimizationEfficiency,optimizationMaximumOutput,previewBuyMaxUpgrade,proofRewardExponent,proofRewardMultiplier,proofUpgradeRequirements,proofUpgrades,setAllocation,setConfiguration,startChallenge,systemUpgradeCost,systemUpgrades,toggleAutomation,weightedOptimalAllocation,weightedProduct,maximumProduct,earnAlgebra} from '../engine/proof.ts';
 
 const props=defineProps<{state:any;revision:number;gameVersion:string}>();
 const emit=defineEmits<{update:[]}>();
@@ -45,7 +45,7 @@ function buyChallenge(id:number){transact(()=>startChallenge(s.value,id));}
 function finishChallenge(){transact(()=>completeChallenge(s.value));}
 function prestige(){if(canPrestigeAlgebra(s.value))transact(()=>earnAlgebra(s.value));}
 function visibleRequirement(u:any){return proofUpgradeRequirements(s.value,u);}
-function subsystemLevel(id:string){return s.value.proof.knowledgeUpgrades[id]??0;}
+function subsystemLevel(id:string){return ['base','growth','depth'].includes(id)?knowledgeUpgradeLevel(s.value,id):s.value.proof.knowledgeUpgrades[id]??0;}
 function remainingAlgebraRequirements(){return [`Spendable Proofs: ${fmt(s.value.proofs)} / ${fmt(PROOF_CONFIG.algebra.proofs)}`,`Insight: ${fmt(p.value.insight)} / ${fmt(PROOF_CONFIG.algebra.insight)}`];}
 function selectedSystemPurchase(id:string){return transact(()=>buySystemUpgrade(s.value,id));}
 function isBulkOptimization(id:string){return ['capacity','strengthA','strengthB','mastery','m','n','optimizationProof','constraintReinforcement'].includes(id);}

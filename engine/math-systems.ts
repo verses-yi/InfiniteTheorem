@@ -29,7 +29,7 @@ export function configurationMultiplier(s:State,system:'production'|'factor'|'ex
 }
 export function theoremEffectMultiplier(s:State,id:string){
  const d=s.proof.deduction.discoveries;let bonus=0;
- const effect:Record<string,number>={'equality-rules':.05,transitivity:.05,'nonnegative-squares':.05,'square-inequality':.1,amgm:.1,'weighted-am-gm':.1,'induction-principle':.1,'strong-induction-principle':.15,'geometric-sum':.1,'binomial-theorem':.1,'synthesis-one':.2,'synthesis-two':.2,unification:.25};
+ const effect:Record<string,number>={'equality-rules':.05,transitivity:.05,'nonnegative-squares':.05,'square-inequality':.1,'am-gm':.1,'weighted-am-gm':.1,'induction-principle':.1,'strong-induction-principle':.15,'geometric-sum':.1,'binomial-theorem':.1,'synthesis-one':.2,'synthesis-two':.2,unification:.25};
  if(d.includes(id))bonus=effect[id]??0;
  bonus*=1.25**il(s,'theorem');if(has(s,'theorem-resonance'))bonus*=2;return 1+bonus;
 }
@@ -56,7 +56,7 @@ export function productionLayerMultiplier(s:State){
  const discoveries=s.proof.deduction.discoveries;
  if(discoveries.includes('transitivity'))result*=theoremEffectMultiplier(s,'transitivity');
  if(discoveries.includes('square-inequality'))result*=theoremEffectMultiplier(s,'square-inequality');
- if(discoveries.includes('am-gm'))result*=theoremEffectMultiplier(s,'amgm');
+ if(discoveries.includes('am-gm'))result*=theoremEffectMultiplier(s,'am-gm');
  if(discoveries.includes('weighted-am-gm'))result*=theoremEffectMultiplier(s,'weighted-am-gm');
  if(discoveries.includes('synthesis-one'))result*=theoremEffectMultiplier(s,'synthesis-one');
  if(discoveries.includes('unification'))result*=theoremEffectMultiplier(s,'unification');
