@@ -3,6 +3,8 @@ import {amount,buy,canPrestige,derived,fresh,preview,type State} from './game.ts
 import {assignAlgebraUtility,buyAlgebraUpgrade,claimEngineInterpretation,claimGeometryReadiness,submitAlgebraAnswer,submitPolynomialRoots} from './algebra.ts';
 import type {AlgebraUpgradeId} from './algebra-config.ts';
 import {buyGeometryUpgrade,claimGeometryCapstone,claimGeometryStudy,toggleGeometryCell,validateGeometrySession} from './geometry.ts';
+import {advanceSeriesPlanStep,buySeriesUpgrade,commitSeriesWindow,setSeriesHorizon,setSeriesRecipe,validateSeriesSession} from './series.ts';
+import {SERIES_CONFIG} from './series-config.ts';
 import {buyIdentity,buyProofUpgrade,buySystemUpgrade,canPrestigeAlgebra,challengeRequirements,challengeSpecs,completeChallenge,deductionSpecs,discoverTheorem,earnAlgebra,identitySpecs,optimizationEffectiveOutput,proofUpgrades,startChallenge,systemUpgradeCost,knowledgeCost,buyKnowledge} from './proof.ts';
 
 export type TestingLayerId=string;
@@ -117,6 +119,16 @@ const geometryCheckpoints:TestingCheckpoint[]=[
 ];
 const validateGeometryLayer=(s:State)=>s.config===config.id&&s.algebraSession.geometryReady&&validateGeometrySession(s.geometrySession)&&Number.isFinite(derived(s).rate);
 registerTestingLayer({id:'geometry',name:'Geometry',currencies:['Tesserae'],systems:['spatial-layout','area','boundary','algebra-affinity','series-preview'],controls:['currency','tile placement','layout metrics','affinity','studies','upgrades','undo/reset','time simulation','custom checkpoints'],fresh:()=>geometryCheckpoint('fresh-geometry'),stages:{fresh:'fresh-geometry',early:'first-studies',mid:'series-ready',late:'atlas-study',prePrestige:'series-ready'},checkpoints:geometryCheckpoints,validate:validateGeometryLayer});
+function seriesCheckpoint(id:string){const s=geometryCheckpoint('series-ready'),x=s.seriesSession;if(id==='fresh-series')return s;const finish=()=>{let n=0;while(x.activePlan&&n++<SERIES_CONFIG.forecastHorizon)advanceSeriesPlanStep(x);};if(id==='burst-window'||id==='burst-complete'||id==='series-ready'||id==='forecast-six'){setSeriesRecipe(x,'geometric-decay');setSeriesHorizon(x,2);commitSeriesWindow(x);if(id==='burst-window'){advanceSeriesPlanStep(x);return s;}finish();if(id==='burst-complete')return s;}if(id==='series-ready'||id==='forecast-six'){setSeriesRecipe(x,'geometric-growth');setSeriesHorizon(x,3);commitSeriesWindow(x);finish();if(id==='series-ready')return s;buySeriesUpgrade(x,'forecast-ledger');buySeriesUpgrade(x,'recovery-reserve');setSeriesHorizon(x,6);return s;}throw new Error(`Unknown Series checkpoint ${id}`);}
+const seriesCheckpoints:TestingCheckpoint[]=[
+ {id:'fresh-series',name:'Fresh Series · choose a plan',summary:'The Geometry capstone is saved; 20 Marks and three exact recipe forecasts are ready.',create:()=>seriesCheckpoint('fresh-series')},
+ {id:'burst-window',name:'Burst window · one term committed',summary:'The short Fading Echo plan is committed; its first discrete term has paid out.',create:()=>seriesCheckpoint('burst-window')},
+ {id:'burst-complete',name:'Burst recorded · accumulation next',summary:'The two-term Fading Echo plan is complete and its one-time surge objective is recorded.',create:()=>seriesCheckpoint('burst-complete')},
+ {id:'series-ready',name:'Series capstone · Linear Algebra ready',summary:'Distinct decay and doubling plans have completed both burst and accumulation objectives.',create:()=>seriesCheckpoint('series-ready')},
+ {id:'forecast-six',name:'Extended forecast · six-step plan',summary:'Forecast Ledger and Recovery Reserve are active; the six-step horizon is selectable.',create:()=>seriesCheckpoint('forecast-six')},
+];
+const validateSeriesLayer=(s:State)=>s.config===config.id&&s.geometrySession.seriesReady&&validateSeriesSession(s.seriesSession)&&Number.isFinite(derived(s).rate);
+registerTestingLayer({id:'series',name:'Series',currencies:['Marks'],systems:['arithmetic','geometric-growth','geometric-decay','forecast-ledger','recovery-reserve'],controls:['recipe selection','horizon planning','forecast','window commitment','discrete steps','recovery','time simulation','custom checkpoints'],fresh:()=>seriesCheckpoint('fresh-series'),stages:{fresh:'fresh-series',early:'burst-complete',mid:'series-ready',late:'forecast-six',prePrestige:'series-ready'},checkpoints:seriesCheckpoints,validate:validateSeriesLayer});
 export function getTestingLayer(id:TestingLayerId){const found=testingLayers.find(x=>x.id===id);if(!found)throw new Error(`Testing layer is not registered: ${id}`);return found;}
 export function createTestingCheckpoint(layer:TestingLayerId,id:string){const def=getTestingLayer(layer),point=def.checkpoints.find(x=>x.id===id);if(!point)throw new Error(`Unknown ${def.name} checkpoint: ${id}`);const s=point.create();if(!def.validate(s))throw new Error(`Generated checkpoint failed ${def.name} validation: ${point.name}`);return s;}
 export function validateTestingState(layer:TestingLayerId,s:State){return getTestingLayer(layer).validate(s);}

@@ -6,7 +6,7 @@ import {proofUpgrades,challengeSpecs} from '../engine/proof.ts';
 import {ALGEBRA_CONFIG} from '../engine/algebra-config.ts';
 const props=defineProps<{game:any}>();
 const emit=defineEmits<{reset:[];export:[contents:string,filename:string]}>();
-const layer=ref<string>('expression'),checkpoint=ref('fresh-expression'),currency=ref<'units'|'proofs'|'knowledge'|'insight'|'solutions'>('units'),amount=ref('1000'),producer=ref('constant'),quantity=ref('1'),upgrade=ref('automation'),level=ref('1'),system=ref('weighted'),challenge=ref('1'),speed=ref(1),customName=ref(''),selectedCustom=ref(''),copyName=ref(''),notice=ref(''),allocation=ref('5'),sum=ref('10'),weightedA=ref('5'),weightedSum=ref('10'),m=ref('1'),n=ref('1');
+const layer=ref<string>('expression'),checkpoint=ref('fresh-expression'),currency=ref<'units'|'proofs'|'knowledge'|'insight'|'solutions'|'tesserae'|'marks'>('units'),amount=ref('1000'),producer=ref('constant'),quantity=ref('1'),upgrade=ref('automation'),level=ref('1'),system=ref('weighted'),challenge=ref('1'),speed=ref(1),customName=ref(''),selectedCustom=ref(''),copyName=ref(''),notice=ref(''),allocation=ref('5'),sum=ref('10'),weightedA=ref('5'),weightedSum=ref('10'),m=ref('1'),n=ref('1');
 const activeLayer=computed(()=>props.game.testingLayers?.find((x:any)=>x.id===layer.value));
 const checkpoints=computed(()=>activeLayer.value?.checkpoints??[]);
 const customNames=ref<string[]>(props.game.customNames?.()??[]);
