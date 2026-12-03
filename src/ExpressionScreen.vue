@@ -63,11 +63,10 @@ function buyPrestige(){if(!window.confirm('Prestige for '+prestigeReward(props.s
   <div class="production-rate"><span>UNITS PER SECOND</span><strong>{{rate}} <small>U/s</small></strong></div>
  <div ref="formulaPanel" class="formula-panel"><span>CURRENT EXPRESSION</span><p ref="formulaText" class="symbolic-expression"><strong>U = </strong><template v-if="symbolic.factor!==null"><span>{{num(symbolic.factor,0)}}</span><sup v-if="symbolic.exponent!==null">{{num(symbolic.exponent,5)}}</sup><span>(</span></template><template v-if="symbolic.terms.length"><template v-for="(term,index) in symbolic.terms" :key="term.degree"><span v-if="index"> + </span><span v-if="term.degree===0||term.coefficient!==1">{{num(term.coefficient)}}</span><span v-if="term.degree===1">x</span><span v-else-if="term.degree===2">x<sup>2</sup></span></template></template><span v-else>0</span><span v-if="symbolic.factor!==null">)</span></p></div>
  </section>
- <section v-if="state.proofUnlocked" class="card proof"><span>PROOF DISCOVERED</span><h2>{{state.proofs}} Proof</h2><p>Your first Expression prestige is complete.</p></section>
- <button class="clicker" aria-label="Generate one Unit" @click="emit('observe')"><span>+1</span><small>UNIT</small></button>
+ <div class="generation-controls"><button class="clicker" aria-label="Generate one Unit" @click="emit('observe')"><span>+1</span><small>UNIT</small></button><button v-if="buyMaxUnlocked" class="buy-button buy-max purchase-control layer-expression purchase-control--affordable" @click="emit('buymax')">Buy Max · M</button></div>
  <p class="click-hint">Tap Space or click to generate 1 Unit</p>
  <nav class="tabs" aria-label="Expression sections"><button v-for="name in ['producers','upgrades'] as const" :key="name" :class="{selected:tab===name}" @click="tab=name">{{name}}</button></nav>
- <section v-if="tab==='producers'" class="cards producers"><button v-if="buyMaxUnlocked" class="buy-button buy-max purchase-control layer-expression purchase-control--affordable" @click="emit('buymax')">Buy Max · M</button>
+ <section v-if="tab==='producers'" class="cards producers">
   <article v-for="id in producerIds" :key="id" v-show="unlocked(state,id)" class="producer card purchase-card" :class="[layerClass('expression'),{'purchase-card--purchased':producerPurchases(id)>0,'purchase-card--affordable':!producerPurchases(id)&&producerView(id).purchase.count>0}]">
    <small>PRODUCER</small><h3>{{config.producers[id].name}}</h3>
    <p v-if="id==='factor'">Owned · {{num(state.owned.factor-1,0)}} · Factor {{num(state.owned.factor,0)}}×</p><p v-else-if="id==='exponent'">Owned · {{num(state.purchases.exponent,0)}} · Effective Exponent {{num(d.exponent,5)}}</p><p v-else>Owned · {{num(state.owned[id],0)}}</p>
@@ -111,7 +110,8 @@ function buyPrestige(){if(!window.confirm('Prestige for '+prestigeReward(props.s
 .objective h2,.card h3{margin:.25rem 0;color:var(--primary);font-family:Georgia,serif}
 .objective p{margin:.35rem 0}
 .objective progress{width:100%;height:10px;accent-color:var(--color-expression)}
-.clicker{display:flex;flex-direction:column;align-items:center;justify-content:center;width:clamp(96px,14vw,116px);height:clamp(96px,14vw,116px);margin:12px auto 0;border-radius:50%;border:2px solid var(--color-expression);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--color-expression) 35%,var(--panel)),var(--surface) 72%);box-shadow:0 0 28px color-mix(in srgb,var(--color-expression) 30%,transparent),inset 0 0 20px color-mix(in srgb,var(--color-expression) 18%,transparent);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.generation-controls{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px auto 0}
+.clicker{display:flex;flex-direction:column;align-items:center;justify-content:center;width:clamp(96px,14vw,116px);height:clamp(96px,14vw,116px);margin:0;border-radius:50%;border:2px solid var(--color-expression);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--color-expression) 35%,var(--panel)),var(--surface) 72%);box-shadow:0 0 28px color-mix(in srgb,var(--color-expression) 30%,transparent),inset 0 0 20px color-mix(in srgb,var(--color-expression) 18%,transparent);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .clicker:active{transform:none;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--color-expression) 35%,var(--panel)),var(--surface) 72%)}
 .clicker span{font:2.2rem Georgia,serif;color:var(--primary)}
 .clicker small{letter-spacing:.2em;color:var(--muted)}
