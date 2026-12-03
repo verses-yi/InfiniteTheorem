@@ -1,104 +1,20 @@
-import { ALGEBRA_CONFIG, type AlgebraEquationId, type AlgebraUpgradeId } from './algebra-config.ts';
-
-export type AlgebraSession = {
-  solutions: number;
-  solved: AlgebraEquationId[];
-  claimed: AlgebraEquationId[];
-  equipped: AlgebraEquationId[];
-  upgrades: AlgebraUpgradeId[];
-  deriveActions: number;
-};
-const MAX_SOLUTIONS = 1e300;
-const credit = (session:AlgebraSession,gain:number)=>{session.solutions=Math.min(MAX_SOLUTIONS,session.solutions+gain);};
-
-export function freshAlgebraSession(): AlgebraSession {
-  return { solutions: 0, solved: [], claimed: [], equipped: [], upgrades: [], deriveActions: 0 };
-}
-
-/** Evaluate the equation independently of any game reward or unlock rule. */
-export function solveLinearEquation(a: number, b: number, c: number): number | null {
-  if (![a, b, c].every(Number.isSafeInteger) || a === 0) return null;
-  const solution = (c - b) / a;
-  return Number.isSafeInteger(solution) ? solution : null;
-}
-
-export function formatEquation(a: number, b: number, c: number) {
-  const signed = b < 0 ? ` − ${Math.abs(b)}` : ` + ${b}`;
-  return `${a}x${signed} = ${c}`;
-}
-
-export function algebraRate(session: AlgebraSession) {
-  if (!session.solved.length) return 0;
-  const slotLimit = session.upgrades.includes('engine-slot') ? 2 : 1;
-  const equipped = session.equipped.slice(0, slotLimit);
-  return equipped.reduce((rate, id) => {
-    const engine = ALGEBRA_CONFIG.equations.find(e => e.id === id);
-    return rate + (engine?.engineRate ?? 0) + (session.upgrades.includes('lemma-network') ? engine?.lemmaBonus ?? 0 : 0);
-  }, 0);
-}
-
-export function advanceAlgebra(session: AlgebraSession, milliseconds: number) {
-  if (Number.isSafeInteger(milliseconds) && milliseconds > 0) credit(session,algebraRate(session) * milliseconds / 1000);
-}
-
-export function canAttemptEquation(session: AlgebraSession, id: AlgebraEquationId) {
-  const equation = ALGEBRA_CONFIG.equations.find(item => item.id === id);
-  return Boolean(equation && !session.solved.includes(id) && !session.claimed.includes(id) && (equation.unlock === 'start' || session.solved.includes(equation.unlock as AlgebraEquationId)));
-}
-
-export function submitAlgebraAnswer(session: AlgebraSession, id: AlgebraEquationId, answer: number) {
-  const equation = ALGEBRA_CONFIG.equations.find(item => item.id === id);
-  if (!equation || !canAttemptEquation(session, id)) return { accepted: false, correct: false, solution: null };
-  const solution = solveLinearEquation(equation.a, equation.b, equation.c);
-  if (solution === null) return { accepted: false, correct: false, solution: null };
-  if (!Number.isFinite(answer) || answer !== solution) return { accepted: true, correct: false, solution };
-
-  session.solved.push(id);
-  session.claimed.push(id);
-  credit(session,equation.solveReward);
-  if (!session.equipped.length) session.equipped = [id];
-  return { accepted: true, correct: true, solution };
-}
-
-export function buyAlgebraUpgrade(session: AlgebraSession, id: AlgebraUpgradeId) {
-  const upgrade = ALGEBRA_CONFIG.upgrades.find(item => item.id === id);
-  if (!upgrade || session.upgrades.includes(id) || session.solutions < upgrade.cost) return false;
-  if (id === 'engine-slot' && session.solved.length < 2) return false;
-  session.solutions -= upgrade.cost;
-  session.upgrades.push(id);
-  return true;
-}
-
-export function equipAlgebraEngine(session: AlgebraSession, id: AlgebraEquationId) {
-  if (!session.solved.includes(id)) return false;
-  const slots = session.upgrades.includes('engine-slot') ? 2 : 1;
-  session.equipped = [...session.equipped.filter(item => item !== id), id].slice(-slots);
-  return true;
-}
-
-export function deriveAlgebra(session: AlgebraSession) {
-  if (!session.upgrades.includes('exploration')) return false;
-  credit(session,ALGEBRA_CONFIG.activeDeriveGain);
-  session.deriveActions++;
-  return true;
-}
-
-export function validateAlgebraSession(value: unknown): value is AlgebraSession {
-  if (!value || typeof value !== 'object') return false;
-  const session = value as AlgebraSession;
-  const equationIds = ALGEBRA_CONFIG.equations.map(e => e.id);
-  const upgradeIds = ALGEBRA_CONFIG.upgrades.map(u => u.id);
-  const shapeValid=Number.isFinite(session.solutions) && session.solutions >= 0 && session.solutions<=MAX_SOLUTIONS &&
-    Array.isArray(session.solved) && session.solved.every(id => equationIds.includes(id)) && new Set(session.solved).size === session.solved.length &&
-    Array.isArray(session.claimed) && session.claimed.every(id => equationIds.includes(id) && session.solved.includes(id)) && new Set(session.claimed).size === session.claimed.length && session.claimed.length === session.solved.length &&
-    Array.isArray(session.equipped) && session.equipped.every(id => session.solved.includes(id)) && new Set(session.equipped).size === session.equipped.length &&
-    Array.isArray(session.upgrades) && session.upgrades.every(id => upgradeIds.includes(id)) && new Set(session.upgrades).size === session.upgrades.length &&
-    Number.isSafeInteger(session.deriveActions) && session.deriveActions >= 0;
-  if(!shapeValid)return false;
-  if(session.solved.length>0&&session.equipped.length===0)return false;
-  if(session.solved.includes('balance-two')&&!session.solved.includes('balance-one'))return false;
-  if(session.upgrades.length>0&&!session.solved.length||session.upgrades.includes('engine-slot')&&session.solved.length<2)return false;
-  if(session.equipped.length>(session.upgrades.includes('engine-slot')?2:1))return false;
-  if(session.deriveActions>0&&!session.upgrades.includes('exploration'))return false;
-  return true;
-}
+import {ALGEBRA_CONFIG,type AlgebraEquationId,type AlgebraUpgradeId} from './algebra-config.ts';
+export type AlgebraSession={solutions:number;solved:AlgebraEquationId[];claimed:AlgebraEquationId[];equipped:AlgebraEquationId[];utilityEngine:AlgebraEquationId|null;upgrades:AlgebraUpgradeId[];deriveActions:number;mastery:number;factored:boolean;interpretationClaimed:boolean;geometryReady:boolean};
+const MAX=1e300,credit=(s:AlgebraSession,n:number)=>{s.solutions=Math.min(MAX,s.solutions+n);};
+export function freshAlgebraSession():AlgebraSession{return{solutions:0,solved:[],claimed:[],equipped:[],utilityEngine:null,upgrades:[],deriveActions:0,mastery:0,factored:false,interpretationClaimed:false,geometryReady:false};}
+export function solveLinearEquation(a:number,b:number,c:number):number|null{if(![a,b,c].every(Number.isSafeInteger)||a===0)return null;const x=(c-b)/a;return Number.isSafeInteger(x)?x:null;}
+export function formatEquation(a:number,b:number,c:number){const signed=b<0?` − ${Math.abs(b)}`:` + ${b}`;return b===0?`${a}x = ${c}`:`${a}x${signed} = ${c}`;}
+export function algebraRate(s:AlgebraSession){const id=s.equipped[0];if(!id)return 0;const e=ALGEBRA_CONFIG.equations.find(x=>x.id===id);return (e?.engineRate??0)+(s.upgrades.includes('lemma-network')?(e?.lemmaBonus??0):0);}
+export function masteryRate(s:AlgebraSession){return s.utilityEngine==='balance-two'?ALGEBRA_CONFIG.mastery.inversePerSecond:0;}
+export function advanceAlgebra(s:AlgebraSession,ms:number){if(!Number.isSafeInteger(ms)||ms<=0)return;credit(s,algebraRate(s)*ms/1000);s.mastery=Math.min(MAX,s.mastery+masteryRate(s)*ms/1000);}
+export function canAttemptEquation(s:AlgebraSession,id:AlgebraEquationId){const e=ALGEBRA_CONFIG.equations.find(x=>x.id===id);return Boolean(e&&!s.solved.includes(id)&&!s.claimed.includes(id)&&(e.unlock==='start'||s.solved.includes(e.unlock as AlgebraEquationId)));}
+export function submitAlgebraAnswer(s:AlgebraSession,id:AlgebraEquationId,answer:number){const e=ALGEBRA_CONFIG.equations.find(x=>x.id===id);if(!e||!canAttemptEquation(s,id))return{accepted:false,correct:false,solution:null};const solution=solveLinearEquation(e.a,e.b,e.c);if(solution===null)return{accepted:false,correct:false,solution:null};if(!Number.isFinite(answer)||answer!==solution)return{accepted:true,correct:false,solution};s.solved.push(id);s.claimed.push(id);credit(s,e.solveReward);if(!s.equipped.length)s.equipped=[id];return{accepted:true,correct:true,solution};}
+export function buyAlgebraUpgrade(s:AlgebraSession,id:AlgebraUpgradeId){const u=ALGEBRA_CONFIG.upgrades.find(x=>x.id===id);if(!u||s.upgrades.includes(id)||s.solutions<u.cost)return false;if(id==='engine-slot'&&s.solved.length<2)return false;s.solutions-=u.cost;s.upgrades.push(id);return true;}
+export function equipAlgebraEngine(s:AlgebraSession,id:AlgebraEquationId){if(!s.solved.includes(id))return false;if(!s.upgrades.includes('engine-slot')){s.equipped=[id];s.utilityEngine=null;return true;}if(s.utilityEngine===id){s.utilityEngine=s.equipped[0]??null;s.equipped=[id];return true;}s.equipped=[id];if(s.utilityEngine===id)s.utilityEngine=null;return true;}
+export function assignAlgebraUtility(s:AlgebraSession,id:AlgebraEquationId){if(!s.upgrades.includes('engine-slot')||!s.solved.includes(id)||s.equipped[0]===id)return false;s.utilityEngine=id;return true;}
+export function deriveAlgebra(s:AlgebraSession){if(!s.upgrades.includes('exploration'))return false;credit(s,ALGEBRA_CONFIG.activeDeriveGain);s.deriveActions++;return true;}
+export function submitPolynomialRoots(s:AlgebraSession,first:number,second:number){if(s.factored||s.solved.length<2||!Number.isFinite(first)||!Number.isFinite(second))return{accepted:false,correct:false};const p=(x:number)=>x*x-5*x+6;const correct=p(first)===0&&p(second)===0&&first!==second;if(correct){s.factored=true;s.mastery=Math.min(MAX,s.mastery+ALGEBRA_CONFIG.polynomial.masteryReward);}return{accepted:true,correct};}
+export function claimEngineInterpretation(s:AlgebraSession){if(s.utilityEngine!=='balance-one'||!s.factored||s.interpretationClaimed)return false;s.interpretationClaimed=true;s.mastery=Math.min(MAX,s.mastery+ALGEBRA_CONFIG.mastery.balanceInterpretation);return true;}
+export function claimGeometryReadiness(s:AlgebraSession,proofAlgebra:number){if(s.geometryReady||proofAlgebra<=0||s.mastery<ALGEBRA_CONFIG.mastery.capstone||!s.factored)return false;s.geometryReady=true;return true;}
+export function migrateAlgebraSession(value:unknown):AlgebraSession{const n=freshAlgebraSession();if(!value||typeof value!=='object')return n;const old=value as Partial<AlgebraSession>;n.solutions=typeof old.solutions==='number'&&Number.isFinite(old.solutions)?Math.max(0,Math.min(MAX,old.solutions)):0;n.solved=Array.isArray(old.solved)?old.solved.filter((x):x is AlgebraEquationId=>ALGEBRA_CONFIG.equations.some(e=>e.id===x)):[];n.claimed=Array.isArray(old.claimed)?old.claimed.filter((x):x is AlgebraEquationId=>n.solved.includes(x)):[];n.equipped=Array.isArray(old.equipped)?old.equipped.filter((x):x is AlgebraEquationId=>n.solved.includes(x)).slice(0,1):[];if(!n.equipped.length&&n.solved.length)n.equipped=[n.solved[0]!];n.utilityEngine=old.utilityEngine&&n.solved.includes(old.utilityEngine)?old.utilityEngine:(Array.isArray(old.equipped)&&old.equipped.length>1&&old.equipped[1]!==n.equipped[0]&&n.solved.includes(old.equipped[1])?old.equipped[1]!:null);n.upgrades=Array.isArray(old.upgrades)?old.upgrades.filter((x):x is AlgebraUpgradeId=>ALGEBRA_CONFIG.upgrades.some(u=>u.id===x)):[];n.deriveActions=Number.isSafeInteger(old.deriveActions)?Math.max(0,old.deriveActions!):0;n.mastery=typeof old.mastery==='number'&&Number.isFinite(old.mastery)?Math.max(0,Math.min(MAX,old.mastery)):0;n.factored=old.factored===true;n.interpretationClaimed=old.interpretationClaimed===true;n.geometryReady=old.geometryReady===true;return n;}
+export function validateAlgebraSession(v:unknown):v is AlgebraSession{if(!v||typeof v!=='object')return false;const s=v as AlgebraSession,ids=ALGEBRA_CONFIG.equations.map(e=>e.id),up=ALGEBRA_CONFIG.upgrades.map(x=>x.id);if(!Number.isFinite(s.solutions)||s.solutions<0||s.solutions>MAX||!Number.isFinite(s.mastery)||s.mastery<0||s.mastery>MAX||!Array.isArray(s.solved)||s.solved.some(x=>!ids.includes(x))||new Set(s.solved).size!==s.solved.length||!Array.isArray(s.claimed)||s.claimed.length!==s.solved.length||s.claimed.some(x=>!s.solved.includes(x))||!Array.isArray(s.equipped)||s.equipped.length>1||s.equipped.some(x=>!s.solved.includes(x))||new Set(s.equipped).size!==s.equipped.length||!Array.isArray(s.upgrades)||s.upgrades.some(x=>!up.includes(x))||new Set(s.upgrades).size!==s.upgrades.length||!Number.isSafeInteger(s.deriveActions)||s.deriveActions<0||!(s.utilityEngine===null||ids.includes(s.utilityEngine))||typeof s.factored!=='boolean'||typeof s.interpretationClaimed!=='boolean'||typeof s.geometryReady!=='boolean')return false;if(s.solved.length&&!s.equipped.length||s.solved.includes('balance-two')&&!s.solved.includes('balance-one')||s.utilityEngine&&!s.upgrades.includes('engine-slot')||s.utilityEngine&&!s.solved.includes(s.utilityEngine)||s.utilityEngine===s.equipped[0]||s.upgrades.length&&!s.solved.length||s.upgrades.includes('engine-slot')&&s.solved.length<2||s.deriveActions&&!s.upgrades.includes('exploration')||s.factored&&s.solved.length<2||s.interpretationClaimed&&(!s.factored||s.utilityEngine!=='balance-one')||s.geometryReady&&(!s.factored||s.mastery<ALGEBRA_CONFIG.mastery.capstone))return false;return true;}

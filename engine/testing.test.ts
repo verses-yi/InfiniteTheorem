@@ -10,7 +10,7 @@ test('testing registry has fresh, major system, six Challenge, and prestige chec
  const proof=testingLayers[1];for(const id of ['fresh-proof','early-proof','automation-unlocked','maximum-product','weighted-optimization','induction','strong-induction','equivalence','deduction','challenge-1','challenge-2','challenge-3','challenge-4','challenge-5','challenge-6','mid-proof','late-proof','final-challenge','final-insight','ready-algebra'])assert(proof.checkpoints.some(x=>x.id===id),id);
  for(const point of expression.checkpoints)assert(validateTestingState('expression',createTestingCheckpoint('expression',point.id)),point.id);
  for(const point of proof.checkpoints)assert(validateTestingState('proof',createTestingCheckpoint('proof',point.id)),point.id);
- const algebra=testingLayers[2];assert.deepEqual(algebra.checkpoints.map(x=>x.id),['fresh-algebra','first-engine','first-upgrade']);for(const point of algebra.checkpoints)assert(validateTestingState('algebra',createTestingCheckpoint('algebra',point.id)),point.id);
+ const algebra=testingLayers[2];assert.deepEqual(algebra.checkpoints.map(x=>x.id),['fresh-algebra','first-engine','first-upgrade','workshop-rack','roots-found','geometry-ready']);for(const point of algebra.checkpoints)assert(validateTestingState('algebra',createTestingCheckpoint('algebra',point.id)),point.id);
 });
 
 test('Fresh Proof reflects exactly the natural first prestige and its initial state',()=>{

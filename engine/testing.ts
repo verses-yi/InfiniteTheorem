@@ -1,6 +1,6 @@
 import {config,discoveryIds,type Discovery} from './content.ts';
 import {amount,buy,canPrestige,derived,fresh,preview,type State} from './game.ts';
-import {buyAlgebraUpgrade,submitAlgebraAnswer} from './algebra.ts';
+import {assignAlgebraUtility,buyAlgebraUpgrade,claimEngineInterpretation,claimGeometryReadiness,submitAlgebraAnswer,submitPolynomialRoots} from './algebra.ts';
 import type {AlgebraUpgradeId} from './algebra-config.ts';
 import {buyIdentity,buyProofUpgrade,buySystemUpgrade,canPrestigeAlgebra,challengeRequirements,challengeSpecs,completeChallenge,deductionSpecs,discoverTheorem,earnAlgebra,identitySpecs,optimizationEffectiveOutput,proofUpgrades,startChallenge,systemUpgradeCost,knowledgeCost,buyKnowledge} from './proof.ts';
 
@@ -92,11 +92,14 @@ const proofMeta:Record<string,[string,string]>={
 const proofCheckpoints:TestingCheckpoint[]=[...Object.entries(proofMeta).map(([id,[name,summary]])=>({id,name,summary,create:()=>createProofCheckpoint(id)})),...challengeSpecs.map((x,i)=>({id:`challenge-${i+1}`,name:`Challenge ${i+1} · ${x.name}`,summary:`Valid progression through Challenge ${i} with the selected Challenge active.`,create:()=>createProofCheckpoint(`challenge-${i+1}`)}))];
 const validateExpression=(s:State)=>s.config===config.id&&!s.proof.challenge&&Number.isFinite(derived(s).rate);
 const validateProof=(s:State)=>s.config===config.id&&s.proofAwarded&&Number.isFinite(derived(s).rate);
-function algebraCheckpoint(id:string){const s=fresh();s.proof.algebra=1;s.proofUnlocked=s.proofAwarded=true;s.proof.lifetimeEarned=s.proof.totalProofs=1;s.proof.prestiges=1;if(id==='fresh-algebra')return s;if(id==='first-engine'||id==='first-upgrade'){submitAlgebraAnswer(s.algebraSession,'balance-one',4);if(id==='first-upgrade')buyAlgebraUpgrade(s.algebraSession,'lemma-network');return s;}throw new Error(`Unknown Algebra checkpoint ${id}`);}
+function algebraCheckpoint(id:string){const s=fresh();s.proof.algebra=1;s.proofUnlocked=s.proofAwarded=true;s.proof.lifetimeEarned=s.proof.totalProofs=1;s.proof.prestiges=1;if(id==='fresh-algebra')return s;if(['first-engine','first-upgrade','workshop-rack','roots-found','geometry-ready'].includes(id)){submitAlgebraAnswer(s.algebraSession,'balance-one',4);if(id==='first-upgrade')buyAlgebraUpgrade(s.algebraSession,'lemma-network');if(['workshop-rack','roots-found','geometry-ready'].includes(id)){submitAlgebraAnswer(s.algebraSession,'balance-two',5);s.algebraSession.solutions=20;buyAlgebraUpgrade(s.algebraSession,'engine-slot');}if(id==='roots-found'||id==='geometry-ready'){assignAlgebraUtility(s.algebraSession,'balance-two');submitPolynomialRoots(s.algebraSession,3,2);}if(id==='geometry-ready'){s.algebraSession.equipped=['balance-two'];s.algebraSession.utilityEngine='balance-one';claimEngineInterpretation(s.algebraSession);claimGeometryReadiness(s.algebraSession,s.proof.algebra);}return s;}throw new Error(`Unknown Algebra checkpoint ${id}`);}
 const algebraCheckpoints:TestingCheckpoint[]=[
  {id:'fresh-algebra',name:'Fresh Algebra · first equation',summary:'Algebra is open, the first equation is ready, and no Solutions or solve claims are granted.',create:()=>algebraCheckpoint('fresh-algebra')},
  {id:'first-engine',name:'First engine equipped',summary:'The first equation has been correctly solved once; 12 Solutions and the 1/sec Balance Engine are available.',create:()=>algebraCheckpoint('first-engine')},
  {id:'first-upgrade',name:'First upgrade · steady route',summary:'The first equation is solved and Lemma Network adds +2 Solutions/sec with the Balance Engine.',create:()=>algebraCheckpoint('first-upgrade')},
+ {id:'workshop-rack',name:'Workshop Rack · engine roles',summary:'Both engines are solved and the Core/Utility loadout is available.',create:()=>algebraCheckpoint('workshop-rack')},
+ {id:'roots-found',name:'Roots found · Geometry path',summary:'The polynomial has been factored once; Inverse Utility can now build Mastery steadily.',create:()=>algebraCheckpoint('roots-found')},
+ {id:'geometry-ready',name:'Algebra capstone · Geometry ready',summary:'The prior Proof achievement is recorded and Algebra chapter readiness is saved.',create:()=>algebraCheckpoint('geometry-ready')},
 ];
 const validateAlgebra=(s:State)=>s.config===config.id&&s.proof.algebra>0&&s.proofUnlocked&&s.proofAwarded&&s.proof.lifetimeEarned>0&&Number.isFinite(s.algebraSession.solutions)&&Number.isFinite(derived(s).rate);
 export const testingLayers:TestingLayerDefinition[]=[];
