@@ -88,3 +88,13 @@ A fixed `--target=2500` run with the same single-cycle runner still hit its 10,8
 ### Challenge I executable continuation
 
 `node tools/proof-upgrade-audit.mjs --targets=10,10,100,500,2500,5000 --optimization-study --challenge-one` naturally reached Optimization output 1,139.0625, legally started Challenge I, and completed it after 20 virtual seconds / 20 decisions. The active challenge bought Constant producers under the documented only-Constant restriction, with one Constant Amplification purchase. Peak balance was 10,495,185.397058 Units; Challenge I receipt 1 was recorded, and normal Expression ownership/discoveries were restored exactly. This extends a deterministic engine-action model, not observed player time.
+
+### Challenge II prerequisite depth study
+
+Reproduce on the generated fresh state with:
+
+```sh
+node tools/proof-upgrade-audit.mjs --targets=10,10,100,500,2500,5000,100000,500000,2000000 --optimization-study --challenge-one --weighted-study --induction-study --depth-study
+```
+
+The `--depth-study` continuation uses legal `buyKnowledge` actions and `advance(state, 1000)` ticks only. After the preceding chain naturally bought Induction and Weighted Optimization, it reached depth 15 from depth 1 in 18,000 virtual milliseconds / 35 decision iterations. It bought 14 depth levels and three Base upgrades, ending with 644 Knowledge at a modeled 262,144 Knowledge/s. `challengeRequirements(state, 2)` returned no remaining requirements. The run does not start or complete Challenge II; it proves the prerequisite path on the same deterministic generated state. This virtual duration is not observed player time.
