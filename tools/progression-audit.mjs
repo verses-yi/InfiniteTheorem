@@ -6,6 +6,7 @@
  */
 import {advance,amount,buy,click,derived,fresh,preview,units} from '../engine/game.ts';
 import {candidates,chooseAction,strategies} from '../engine/simulate.ts';
+import {pathToFileURL} from 'node:url';
 
 const capMs=12*60*60*1000,openingClickMs=250;
 function nextAction(time,strategy){
@@ -34,7 +35,11 @@ function run(strategyId){
     const after=catalog().some(x=>x.affordable&&x.meaningful);if(after&&waitingStart!==null){mandatoryWaits.push(s.time-waitingStart);waitingStart=null;}else if(!after&&waitingStart===null)waitingStart=s.time;
   }
   const total=Object.values(counts).reduce((a,b)=>a+b,0);
-  return {policy:strategyId,startingState:'fresh() (zero Units, no unlocked content, no Proof)',timeModel:'engine advance() exact virtual milliseconds; decisions follow the policy intervals; first five clicks modeled at 250ms, then none',completion:s.proofs>0,elapsedMs:s.time,elapsedMinutes:round(s.time/60_000),manualClicks:clicks,purchaseDecisions:decisionCount,purchasesMade:total,meaningfulPurchases:meaningful.length,meaningfulPurchaseIds:[...new Set(meaningful.map(x=>x.id))],purchaseCounts:counts,meaningfulActionTimesMinutes:meaningful.slice(0,12).map(x=>({minute:round(x.time/60_000),action:x.id})),meaningfulGapSeconds:{median:round(gaps.sort((a,b)=>a-b)[Math.floor(gaps.length/2)]??0),max:round(Math.max(0,...gaps))},mandatoryWaitMs:mandatoryMs,mandatoryWaitPercent:round(mandatoryMs/Math.max(1,s.time)*100),voluntaryActionAvailableMs:voluntaryMs,mandatoryWaitPeriods:mandatoryWaits.length,longestMandatoryWaitSeconds:round(Math.max(0,...mandatoryWaits)/1000),firstProofs:s.proofs,endingBalance:units(s.balance),endingRate:round(derived(s).rate)};
+  return {state:s,policy:strategyId,startingState:'fresh() (zero Units, no unlocked content, no Proof)',timeModel:'engine advance() exact virtual milliseconds; decisions follow the policy intervals; first five clicks modeled at 250ms, then none',completion:s.proofs>0,elapsedMs:s.time,elapsedMinutes:round(s.time/60_000),manualClicks:clicks,purchaseDecisions:decisionCount,purchasesMade:total,meaningfulPurchases:meaningful.length,meaningfulPurchaseIds:[...new Set(meaningful.map(x=>x.id))],purchaseCounts:counts,meaningfulActionTimesMinutes:meaningful.slice(0,12).map(x=>({minute:round(x.time/60_000),action:x.id})),meaningfulGapSeconds:{median:round(gaps.sort((a,b)=>a-b)[Math.floor(gaps.length/2)]??0),max:round(Math.max(0,...gaps))},mandatoryWaitMs:mandatoryMs,mandatoryWaitPercent:round(mandatoryMs/Math.max(1,s.time)*100),voluntaryActionAvailableMs:voluntaryMs,mandatoryWaitPeriods:mandatoryWaits.length,longestMandatoryWaitSeconds:round(Math.max(0,...mandatoryWaits)/1000),firstProofs:s.proofs,endingBalance:units(s.balance),endingRate:round(derived(s).rate)};
 }
-const result={scope:'fresh Expression to first Proof only',unverified:'No claim of natural Proof-to-Algebra or full-game completion; see docs/development/Full_Run_Playability_Audit.md',runs:[run('efficient-active'),run('semi-idle')]};
-console.log(JSON.stringify(result,null,2));
+export {run};
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  const result={scope:'fresh Expression to first Proof only',unverified:'No claim of natural Proof-to-Algebra or full-game completion; see docs/development/Full_Run_Playability_Audit.md',runs:[run('efficient-active'),run('semi-idle')].map(({state,...summary})=>summary)};
+  console.log(JSON.stringify(result,null,2));
+}

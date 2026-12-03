@@ -17,7 +17,8 @@
     "test:browser": "node tools/browser-check.mjs",
     "test:testing-ui": "node tools/testing-ui-check.mjs",
     "test:production": "node tools/production-check.mjs",
-    "test:legacy-save": "node tools/legacy-migration-check.mjs"
+    "test:legacy-save": "node tools/legacy-migration-check.mjs",
+    "audit:proof-upgrade": "node tools/proof-upgrade-audit.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-vue": "^6.1.0",
