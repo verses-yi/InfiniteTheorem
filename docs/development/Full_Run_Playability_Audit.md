@@ -68,3 +68,11 @@ npm run test:production
 ```
 
 In this container, Playwright’s downloaded browser was absent; `/usr/bin/chromium` was used for browser checks. `test:production` checks the current `dist` directory, so run the production build immediately before it (the testing build also writes to `dist`).
+
+## Bounded repeated prestige runner (2026-12-03)
+
+`node tools/proof-upgrade-audit.mjs --target=10 --cycles=5` uses the carried state and real prestige/acquisition methods. Each cycle has its own five-click Constant bootstrap and a 10,800 one-second decision cap (3 virtual hours). It checks the target reward before spending on the next purchase; after each successful prestige it buys the first affordable one-time upgrade in the fixed priority `producer-synergy`, `amplified-reasoning`, `optimization`.
+
+Observed five-cycle output: all five cycles succeeded. Cycle durations were 596s, 173s, 118s, 117s, 115s; reward was 10 each time; Proof balance after each cycle (and its optional priority purchase) was 10, 19, 24, 34, 44. Producer Synergy was bought after cycle 1 and Amplified Reasoning after cycle 2. Total virtual time was 3,208,350ms including the initial fresh-to-first-Proof run; 1,124 post-start decisions were executed.
+
+`node tools/proof-upgrade-audit.mjs --target=2500` reached its per-cycle cap without a prestige. After 10,800 decisions / 10,800,000ms of that cycle: Proofs 0, Units 69,594,772,163,665.65, production 387,239,964,737.77423 Units/s, 187 Constant producers, all four Expression discoveries, and prospective prestige reward 1,668. Optimization remained locked; Challenge I still requires Optimization and effective output at least 1,000 (current 25). These results are from the harness policy and cap, not observed player time. No economy values changed.
