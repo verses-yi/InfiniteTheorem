@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'vite';
 import {chromium} from 'playwright';
-import {fresh,amount} from '../engine/game.ts';
-import {defaults,encode} from '../src/save.ts';
+import {fresh,amount,derived,amplificationMultiplier} from '../engine/game.ts';
+import {defaults,encode,decode} from '../src/save.ts';
 import {createTestingCheckpoint} from '../engine/testing.ts';
 
 const port=Number(process.env.BROWSER_PORT??4174),origin=`http://localhost:${port}`;
@@ -143,7 +143,7 @@ try{
   Object.assign(symbolicSave.state.purchases,{constant:15,linear:5,quadratic:3,factor:2,exponent:3});
   symbolicSave.state.discoveries=['linearDiscovery','quadraticDiscovery','distribution','exponentiation'];
   symbolicSave.state.amplifications={constantAmplification:1,linearAmplification:1,quadraticAmplification:1};
-  symbolicSave.state.doublings=[];symbolicSave.state.efficiencies.constant=1;
+  symbolicSave.state.doublings=[];symbolicSave.state.efficiencies.constant=0;
   symbolicSave.state.balance=symbolicSave.state.lifetime='1000000000000000';symbolicSave.state.wallCursor=Date.now();
   await page.close();
   const symbolicPage=await context.newPage();symbolicPage.on('pageerror',e=>errors.push(e.message));
@@ -170,14 +170,23 @@ try{
   assert(formulaFit.font&&Number.parseFloat(formulaFit.font)<24,'long formulas should shrink below their base font size');
   assert(formulaFit.scroll<=formulaFit.panel,'long formulas should fit or wrap without horizontal scrolling');
   await longContext.close();
+  await symbolicPage.setViewportSize({width:390,height:844});assert.equal(await symbolicPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'producer details fit at phone width');
   const factorText=await symbolicPage.locator('.producer').nth(3).innerText(),exponentText=await symbolicPage.locator('.producer').nth(4).innerText();
   assert.match(factorText,/Owned · 2 · Factor 3×/);assert.match(factorText,/Single production rate/);assert.match(factorText,/Total from owned/);
-  assert.match(exponentText,/Owned · 3/);assert.match(exponentText,/Single production rate/);assert.match(exponentText,/Total from owned/);
+  const symbolicState=decode(JSON.stringify(symbolicSave)).state,fmtMultiplier=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(Math.min(1e300,n));
+  const expectedProductionMultiplier=fmtMultiplier(amplificationMultiplier(symbolicState,'constant')*derived(symbolicState).multiplier),expectedFactorMultiplier=fmtMultiplier(derived(symbolicState).factor**derived(symbolicState).exponent);
+  assert((await symbolicPage.locator('.producer').first().innerText()).includes(`Production multiplier · ×${expectedProductionMultiplier}`),'producer card shows its actual effective production multiplier');
+  assert(factorText.includes(`Factor effect · ×${expectedFactorMultiplier} to base production`),'Factor reports its effect on base production as a multiplier');
+  assert.match(exponentText,/Power applied to Factor · \^1\.3/,'Exponent is shown as a power, not mislabeled as a multiplier');assert.match(exponentText,/Owned · 3/);assert.match(exponentText,/Single production rate/);assert.match(exponentText,/Total from owned/);
   await symbolicPage.getByRole('button',{name:'upgrades'}).click();
   const constantEfficiency=symbolicPage.locator('.upgrade-row').filter({hasText:'Constant Efficiency'});
-  assert.match(await constantEfficiency.innerText(),/Purchased · 25% producer cost reduction/);
-  assert(await constantEfficiency.evaluate(el=>el.classList.contains('purchase-card--purchased')));
+  const efficiencyBefore=await constantEfficiency.innerText();
+  assert.match(efficiencyBefore,/One-time purchase · 25% lower producer costs/);assert.match(efficiencyBefore,/Price 150 Units/);assert.doesNotMatch(efficiencyBefore,/Next level|Next cost/);
+  assert(await constantEfficiency.evaluate(el=>el.classList.contains('purchase-card--affordable')));
   const efficiencyButton=constantEfficiency.locator('.buy-button');
+  assert.equal(await efficiencyButton.innerText(),'Buy once · 150 Units');await efficiencyButton.click();
+  const efficiencyAfter=await constantEfficiency.innerText();assert.match(efficiencyAfter,/Purchased · Active: 25% lower producer costs/);assert.doesNotMatch(efficiencyAfter,/Next level|Next cost|Price/);
+  assert(await constantEfficiency.evaluate(el=>el.classList.contains('purchase-card--purchased')));
   assert.match(await efficiencyButton.getAttribute('class'),/purchase-control--purchased/);
   assert.equal(await efficiencyButton.isDisabled(),true,'completed one-time purchase buttons are disabled');
   assert.equal(await efficiencyButton.evaluate(el=>getComputedStyle(el).color),'rgb(167, 139, 250)','purchased Expression buttons use the vibrant layer accent');
