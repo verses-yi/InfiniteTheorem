@@ -164,3 +164,25 @@ The corrected runner passed `canPrestigeAlgebra` and `earnAlgebra` recorded cycl
 The pricing bug is fixed in `engine/proof.ts`: repeatable Insight-currency items now use the saved `proof.deduction.upgrades` level for both price and affordability; Proof/Knowledge currency items keep their prior level source. The new regression verifies Logical prices 10, 20, and 40 with exact remaining balances, rejects an unaffordable next purchase, and round-trips saved Logical/Theorem levels before checking their next costs. The full test suite passes 85/85 and both production/testing builds succeed.
 
 **Remaining number caveat:** Proofs are still stored as JavaScript numbers. During the 200-purchase Optimization preparation for Challenge VI, the Proof balance (~2e100) is too large for the system upgrade costs (~1e15–1e28) to decrement reliably; the printed balance remains 2.003277515728554e100. Even subtracting the whole preparation cost would leave this run above the 1e100 Algebra requirement, but those buys are not evidence of accurately charged Proofs. No zero-cost workaround or floating-point ledger change was introduced. Review high-magnitude currency arithmetic before release.
+
+### Continuous chapter route through the first ending
+
+Reproduce the same unseeded save and append `--to-ending` to the full command above:
+
+```sh
+node tools/proof-upgrade-audit.mjs --targets=10,10,100,500,2500,5000,100000,500000,2000000 --optimization-study --challenge-one --weighted-study --induction-study --depth-study --challenge-two --after-two=1e8,1e10,1e12 --equivalence-study --challenge-three --after-three=1e16,1e18,1e20 --deduction-study --optimize-four --challenge-four --synthesis-study --challenge-five --proof-yield-prep --after-five=1e35,1e45,1e65,1e82 --unification-study --challenge-six --challenge-six-prep --algebra-gate --to-ending
+```
+
+This extends the same fresh-save object after its natural Algebra prestige; the suffix only uses exported chapter actions, with a real `encode`/`decode` reload after each chapter. It does not use Developer Testing fixtures, add balances, or set unlock flags. Algebra solved `2x+3=11` as `x=4`, bought the active Exploration route and derived once, solved `3x+2x=25` as `x=5`, then used the Rack, Inverse Core + Balance Utility, polynomial roots 3 and 2, and the engine interpretation to claim Geometry readiness. The active purchase/action path is a choice (an alternate passive route exists); the rest of its capstone sequence is required for this route.
+
+The naturally unlocked Geometry board used its area and boundary studies to fund Survey Plot, formed the valid connected T layout (area 4, perimeter 10), and claimed its capstone. It then bought optional Survey Atlas. Series committed and completed separate two-term Fading Echo and three-term Doubling Sequence plans, claimed both objectives, and bought the optional Forecast Ledger. Linear Algebra ran the focused `[4,0;4,0]` and balanced `[2,2;2,2]` plans for distinct receipts, then bought Wide Manifold and reconfigured to `[3,3;3,3]`. The finale bought the optional Convergence Lens, chose Measured Series with slow-return feedback for the compact basin, advanced 12 discrete recurrence steps, and claimed its first title. A second immediate title claim was rejected, and the saved ending survived reload.
+
+| Chapter | Successful actions | Required in chosen route | Optional choices | Extra game-clock time |
+| --- | ---: | ---: | ---: | ---: |
+| Algebra | 10 | 8 | 2 | 0s |
+| Geometry | 8 | 6 | 2 | 0s |
+| Series | 12 | 11 | 1 | 0s |
+| Linear Algebra | 6 | 4 | 2 | 0s |
+| Unification | 16 | 15 | 1 | 0s |
+
+There were five saved chapter-boundary reloads, and all five chapter session validators passed after reload. The finale converged to limit 2 with `stable`, `limitMatches`, `settled`, and `ready` all true. The full game-clock total through the ending was 26,820.35 virtual seconds; the Proof opening, prestige cycles, and challenges used the earlier accelerated deterministic runner and bounded Challenge VI Optimization preparation. The 52 chapter action calls, including optional choices, added no waiting time. This is engine/model time and scripted API action count, not observed human playtime. The Proof `Number`-precision caveat above remains a release blocker for interpreting the preparation as accurately charged purchases.

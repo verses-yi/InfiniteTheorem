@@ -5,6 +5,12 @@ import {advance,buy,canPrestige,click,derived,price,prestigeReward,preview,units
 import {candidates,chooseAction,strategies} from '../engine/simulate.ts';
 import {amplificationIds,doublingIds,efficiencyIds,producerIds} from '../engine/content.ts';
 import {validateAlgebraSession} from '../engine/algebra.ts';
+import {assignAlgebraUtility,buyAlgebraUpgrade,claimEngineInterpretation,claimGeometryReadiness,deriveAlgebra,equipAlgebraEngine,submitAlgebraAnswer,submitPolynomialRoots} from '../engine/algebra.ts';
+import {buyGeometryUpgrade,claimGeometryCapstone,claimGeometryStudy,geometryStats,setGeometryAffinity,toggleGeometryCell,validateGeometrySession} from '../engine/geometry.ts';
+import {advanceSeriesPlanStep,buySeriesUpgrade,commitSeriesWindow,setSeriesHorizon,setSeriesRecipe,validateSeriesSession} from '../engine/series.ts';
+import {buyLinearUpgrade,configureLinearMatrix,runLinearPlan,validateLinearSession} from '../engine/linear-algebra.ts';
+import {advanceUnification,buyConvergenceLens,claimUnificationEnding,chooseUnification,unificationPreview,validateUnificationSession} from '../engine/unification.ts';
+import {defaults,decode,encode} from '../src/save.ts';
 
 const {state,completion,elapsedMs,policy}=run('efficient-active');
 assert(completion,'fresh opening must naturally reach first Proof');
@@ -95,5 +101,83 @@ if(targetArg||targetsArg){
   assert.deepEqual(state.algebraSession,before.algebraSession,'Algebra session should remain intact across the Algebra prestige reset');
   return {startedVirtualMs:started,virtualDurationMs:state.time-started,unifiedCost,unifiedBought,initialRequirements,knowledgeBefore,knowledgeAtGate,knowledgeAfterReset:state.proof.knowledge,proofsBefore,proofsAtGate:gates.proofs,proofsAfter:state.proofs,insightBefore,insightAtGate:gates.insight,insightAfterReset:state.proof.insight,insightRateAtGate,logicalBuys,waitedSeconds,waitLimitSeconds,buyLimit,decisions,purchaseLog,gates,earnedAlgebra:true,algebraCycles:state.proof.algebra,challengeReceiptsBeforeReset:before.challenges,proofUpgradesBeforeReset:before.upgrades.length,unificationBeforeReset:before.unification,lifetimeProofsPreserved:state.proof.lifetimeEarned,totalProofsPreserved:state.proof.totalProofs,historyEntries:state.proof.history.length,historyFinal:state.proof.history.at(-1)};
  })():undefined;
- console.log(JSON.stringify({policy,targets:targetSequence,cycleLimit,cycles:cycleResults,decisions,virtualElapsedMs:state.time,proofs:state.proofs,proofGains:gains,units:units(state.balance),rate:derived(state).rate,optimizationOwned:state.proof.upgrades.includes('optimization'),challengeOneRequirements:challengeRequirements(state,1),...(study?{optimizationStudy:study}:{}),...(challengeOne?{challengeOne}:{}),...(weightedStudy?{weightedStudy}:{}),...(inductionStudy?{inductionStudy}:{}),...(depthStudy?{depthStudy}:{}),...(challengeTwo?{challengeTwo}:{}),...(afterTwo?{afterTwo}:{}),...(equivalenceStudy?{equivalenceStudy}:{}),...(challengeThree?{challengeThree}:{}),...(afterThree?{afterThree}:{}),...(deductionStudy?{deductionStudy}:{}),...(optimizeFour?{optimizeFour}:{}),...(challengeFour?{challengeFour}:{}),...(synthesisStudy?{synthesisStudy}:{}),...(challengeFive?{challengeFive}:{}),...(proofYieldStudy?{proofYieldStudy}:{}),...(afterFive?{afterFive}:{}),...(unificationStudy?{unificationStudy}:{}),...(challengeSix?{challengeSix}:{}),...(algebraGate?{algebraGate}:{})},null,2));
+ const toEnding=process.argv.includes('--to-ending')?(()=>{
+  assert(algebraGate?.earnedAlgebra,'--to-ending requires a naturally earned Algebra prestige');
+  let route=decode(encode(state,defaults,true)).state;const routeStart=route.time,chapterActions=[],saveBoundaries=[];
+  const record=(chapter,name,optional=false)=>chapterActions.push({chapter,name,optional});
+  const act=(chapter,name,fn,optional=false)=>{assert(fn(),`${chapter}: ${name} must be a valid player action`);record(chapter,name,optional);};
+  const reload=(chapter,valid)=>{assert(valid(),`${chapter} save must validate before reload`);route=decode(encode(route,defaults,true)).state;saveBoundaries.push({chapter,clockMs:route.time});assert(valid(),`${chapter} save must validate after reload`);};
+  const chapterTimes={};let start=route.time;
+  assert.equal(route.proof.algebra,1,'Natural Algebra prestige must unlock chapter one');assert(validateAlgebraSession(route.algebraSession));
+  let answer=submitAlgebraAnswer(route.algebraSession,'balance-one',4);assert(answer.accepted&&answer.correct,'Starter equation 2x+3=11 must solve as x=4');record('Algebra','Solve 2x+3=11 → x=4');
+  act('Algebra','Buy Exploration (active route)',()=>buyAlgebraUpgrade(route.algebraSession,'exploration'),true);
+  act('Algebra','Derive +5 Solutions',()=>deriveAlgebra(route.algebraSession),true);
+  answer=submitAlgebraAnswer(route.algebraSession,'balance-two',5);assert(answer.accepted&&answer.correct,'Second equation 3x+2x=25 must solve as x=5');record('Algebra','Solve 3x+2x=25 → x=5');
+  act('Algebra','Buy Workshop Rack',()=>buyAlgebraUpgrade(route.algebraSession,'engine-slot'));
+  act('Algebra','Equip Inverse as Core',()=>equipAlgebraEngine(route.algebraSession,'balance-two'));
+  act('Algebra','Assign Balance as Utility',()=>assignAlgebraUtility(route.algebraSession,'balance-one'));
+  const roots=submitPolynomialRoots(route.algebraSession,3,2);assert(roots.accepted&&roots.correct,'Polynomial x²−5x+6 must accept roots 3 and 2');record('Algebra','Submit polynomial roots 3, 2');
+  act('Algebra','Claim engine interpretation',()=>claimEngineInterpretation(route.algebraSession));
+  act('Algebra','Claim Geometry readiness',()=>claimGeometryReadiness(route.algebraSession,route.proof.algebra));
+  assert(route.algebraSession.geometryReady,'Algebra capstone should unlock Geometry');chapterTimes.Algebra={startMs:start,endMs:route.time,elapsedMs:route.time-start};
+  reload('Algebra',()=>validateAlgebraSession(route.algebraSession));
+
+  start=route.time;assert(route.algebraSession.geometryReady,'Geometry gate must come from Algebra capstone');
+  act('Geometry','Set optional Balance affinity',()=>setGeometryAffinity(route.geometrySession,route.algebraSession,'balance-one'),true);
+  act('Geometry','Place third tile',()=>toggleGeometryCell(route.geometrySession,5));
+  assert.deepEqual(geometryStats(route.geometrySession),{area:3,perimeter:8,connected:true,valid:true});
+  act('Geometry','Claim Area study',()=>claimGeometryStudy(route.geometrySession,'area'));
+  act('Geometry','Claim Boundary study',()=>claimGeometryStudy(route.geometrySession,'boundary'));
+  act('Geometry','Buy Survey Plot',()=>buyGeometryUpgrade(route.geometrySession,'survey-plot'));
+  act('Geometry','Place fourth tile',()=>toggleGeometryCell(route.geometrySession,1));
+  assert.deepEqual(geometryStats(route.geometrySession),{area:4,perimeter:10,connected:true,valid:true});
+  act('Geometry','Claim combined capstone',()=>claimGeometryCapstone(route.geometrySession));
+  assert(route.geometrySession.seriesReady,'Geometry capstone should unlock Series');
+  act('Geometry','Buy optional Survey Atlas',()=>buyGeometryUpgrade(route.geometrySession,'survey-atlas'),true);
+  assert(validateGeometrySession(route.geometrySession));chapterTimes.Geometry={startMs:start,endMs:route.time,elapsedMs:route.time-start};
+  reload('Geometry',()=>validateGeometrySession(route.geometrySession));
+
+  start=route.time;assert(route.geometrySession.seriesReady,'Series gate must come from Geometry capstone');
+  act('Series','Choose Fading Echo',()=>setSeriesRecipe(route.seriesSession,'geometric-decay'));
+  act('Series','Set two-term burst horizon',()=>setSeriesHorizon(route.seriesSession,2));
+  act('Series','Commit burst window',()=>commitSeriesWindow(route.seriesSession));
+  act('Series','Advance burst term 1',()=>advanceSeriesPlanStep(route.seriesSession));
+  act('Series','Advance burst term 2',()=>advanceSeriesPlanStep(route.seriesSession));
+  assert(route.seriesSession.burstComplete,'Fading Echo should earn the burst objective');
+  act('Series','Choose Doubling Sequence',()=>setSeriesRecipe(route.seriesSession,'geometric-growth'));
+  act('Series','Set three-term accumulation horizon',()=>setSeriesHorizon(route.seriesSession,3));
+  act('Series','Commit accumulation window',()=>commitSeriesWindow(route.seriesSession));
+  for(let i=1;i<=3;i++)act('Series',`Advance accumulation term ${i}`,()=>advanceSeriesPlanStep(route.seriesSession));
+  assert(route.seriesSession.accumulationComplete&&route.seriesSession.linearAlgebraReady,'Distinct Series plans should unlock Linear Algebra');
+  act('Series','Buy optional Forecast Ledger',()=>buySeriesUpgrade(route.seriesSession,'forecast-ledger'),true);
+  assert(validateSeriesSession(route.seriesSession));chapterTimes.Series={startMs:start,endMs:route.time,elapsedMs:route.time-start};
+  reload('Series',()=>validateSeriesSession(route.seriesSession));
+
+  start=route.time;assert(route.seriesSession.linearAlgebraReady,'Linear Algebra gate must come from the two Series plans');
+  act('Linear Algebra','Route focused [4,0;4,0]',()=>configureLinearMatrix(route.linearAlgebraSession,[4,0,4,0]));
+  act('Linear Algebra','Run focused plan',()=>runLinearPlan(route.linearAlgebraSession));
+  assert(route.linearAlgebraSession.surgeClaimed,'Focused plan should earn the surge receipt');
+  act('Linear Algebra','Route balanced [2,2;2,2]',()=>configureLinearMatrix(route.linearAlgebraSession,[2,2,2,2]));
+  act('Linear Algebra','Run balanced plan',()=>runLinearPlan(route.linearAlgebraSession));
+  assert(route.linearAlgebraSession.balanceClaimed&&route.linearAlgebraSession.unificationReady,'Distinct focused and balanced plans should unlock Unification');
+  act('Linear Algebra','Buy optional Wide Manifold',()=>buyLinearUpgrade(route.linearAlgebraSession,'wide-manifold'),true);
+  act('Linear Algebra','Explore expanded [3,3;3,3] split',()=>configureLinearMatrix(route.linearAlgebraSession,[3,3,3,3]),true);
+  assert(validateLinearSession(route.linearAlgebraSession));chapterTimes['Linear Algebra']={startMs:start,endMs:route.time,elapsedMs:route.time-start};
+  reload('Linear Algebra',()=>validateLinearSession(route.linearAlgebraSession));
+
+  start=route.time;assert(route.linearAlgebraSession.unificationReady,'Unification gate must come from the Linear Algebra capstone');
+  act('Unification','Buy optional Convergence Lens',()=>buyConvergenceLens(route.unificationSession,route.linearAlgebraSession),true);
+  act('Unification','Choose measured schedule',()=>chooseUnification(route.unificationSession,'schedule','measured'));
+  act('Unification','Choose slower stable feedback',()=>chooseUnification(route.unificationSession,'feedback','slow-return'));
+  let recurrenceSteps=0;while(!unificationPreview(route.unificationSession).ready&&recurrenceSteps<16){act('Unification',`Advance stable recurrence ${recurrenceSteps+1}`,()=>advanceUnification(route.unificationSession));recurrenceSteps++;}
+  const finalPreview=unificationPreview(route.unificationSession);assert(finalPreview.stable&&finalPreview.limitMatches&&finalPreview.settled&&finalPreview.ready,'Finale must validate a stable limit and consecutive settled values');
+  act('Unification','Claim final title',()=>claimUnificationEnding(route.unificationSession,route.linearAlgebraSession));
+  assert(route.unificationSession.titleAwarded&&route.unificationSession.endingClaimed,'First ending should award its saved title exactly once');assert.equal(claimUnificationEnding(route.unificationSession,route.linearAlgebraSession),false,'Title cannot be claimed twice without replay');
+  assert(validateUnificationSession(route.unificationSession));chapterTimes.Unification={startMs:start,endMs:route.time,elapsedMs:route.time-start,recurrenceSteps};
+  reload('Unification',()=>validateUnificationSession(route.unificationSession));
+  assert(route.unificationSession.titleAwarded&&route.unificationSession.endingClaimed,'Ending receipt/title must survive reload');
+  const counts={};for(const chapter of ['Algebra','Geometry','Series','Linear Algebra','Unification']){const entries=chapterActions.filter(x=>x.chapter===chapter);counts[chapter]={total:entries.length,required:entries.filter(x=>!x.optional).length,optional:entries.filter(x=>x.optional).length,actions:entries.map(x=>({name:x.name,optional:x.optional}))};}
+  return {earned:true,titleAwarded:route.unificationSession.titleAwarded,endingClaimed:route.unificationSession.endingClaimed,recurrenceSteps,finalPreview,chapterActions:counts,chapterClocks:chapterTimes,routeStartClockMs:routeStart,routeEndClockMs:route.time,routeElapsedMs:route.time-routeStart,saveBoundaries,saveReloadCount:saveBoundaries.length,allSessionsValid:{algebra:validateAlgebraSession(route.algebraSession),geometry:validateGeometrySession(route.geometrySession),series:validateSeriesSession(route.seriesSession),linearAlgebra:validateLinearSession(route.linearAlgebraSession),unification:validateUnificationSession(route.unificationSession)},priorChallenges:route.proof.history.filter(x=>x.includes('Challenge')).length,lifetimeProofs:route.proof.lifetimeEarned,totalProofs:route.proof.totalProofs};
+ })():undefined;
+ console.log(JSON.stringify({policy,targets:targetSequence,cycleLimit,cycles:cycleResults,decisions,virtualElapsedMs:state.time,proofs:state.proofs,proofGains:gains,units:units(state.balance),rate:derived(state).rate,optimizationOwned:state.proof.upgrades.includes('optimization'),challengeOneRequirements:challengeRequirements(state,1),...(study?{optimizationStudy:study}:{}),...(challengeOne?{challengeOne}:{}),...(weightedStudy?{weightedStudy}:{}),...(inductionStudy?{inductionStudy}:{}),...(depthStudy?{depthStudy}:{}),...(challengeTwo?{challengeTwo}:{}),...(afterTwo?{afterTwo}:{}),...(equivalenceStudy?{equivalenceStudy}:{}),...(challengeThree?{challengeThree}:{}),...(afterThree?{afterThree}:{}),...(deductionStudy?{deductionStudy}:{}),...(optimizeFour?{optimizeFour}:{}),...(challengeFour?{challengeFour}:{}),...(synthesisStudy?{synthesisStudy}:{}),...(challengeFive?{challengeFive}:{}),...(proofYieldStudy?{proofYieldStudy}:{}),...(afterFive?{afterFive}:{}),...(unificationStudy?{unificationStudy}:{}),...(challengeSix?{challengeSix}:{}),...(algebraGate?{algebraGate}:{}),...(toEnding?{toEnding}:{})},null,2));
 }else console.log(JSON.stringify({policy,firstProofAtVirtualMs:elapsedMs,bought:firstAffordable.id,remainingProofs:state.proofs,challengeOneRequirements:challengeRequirements(state,1)},null,2));
