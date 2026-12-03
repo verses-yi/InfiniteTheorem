@@ -7,11 +7,12 @@ import {migrateAlgebraSession,validateAlgebraSession} from '../engine/algebra.ts
 import {freshGeometrySession,validateGeometrySession} from '../engine/geometry.ts';
 import {freshSeriesSession,validateSeriesSession} from '../engine/series.ts';
 import {freshLinearSession,validateLinearSession} from '../engine/linear-algebra.ts';
+import {freshUnificationSession,validateUnificationSession} from '../engine/unification.ts';
 
 export type Settings={notation:'compact'|'standard'|'scientific';reducedMotion:boolean};
 export const defaults:Settings={notation:'compact',reducedMotion:false};
 export const newGame=()=>fresh();
-export function encode(state:State,settings:Settings,started:boolean,developer=false,statistics={activeMs:0,offlineMs:0,clicks:0}){return JSON.stringify({version:11,configuration:config.id,started,settings,developer,statistics,state:{...state,balance:String(state.balance),lifetime:String(state.lifetime),discoveries:[...state.discoveries],doublings:[...state.doublings]}});}
+export function encode(state:State,settings:Settings,started:boolean,developer=false,statistics={activeMs:0,offlineMs:0,clicks:0}){return JSON.stringify({version:12,configuration:config.id,started,settings,developer,statistics,state:{...state,balance:String(state.balance),lifetime:String(state.lifetime),discoveries:[...state.discoveries],doublings:[...state.doublings]}});}
 const integer=(n:unknown,min=0,max=1e300):n is number=>typeof n==='number'&&Number.isFinite(n)&&Number.isInteger(n)&&n>=min&&n<=max;
 const ledger=(n:unknown)=>{if(typeof n!=='string'||!/^(0|[1-9]\d{0,199})$/.test(n))throw new Error('Invalid Units ledger');return BigInt(n);};
 const knownUpgradeIds=new Set<string>(proofUpgrades.map(x=>x.id));
@@ -42,11 +43,13 @@ function hydrateV6(s:any):State{
 }
 export function decode(raw:string,developer=false){
  const data=JSON.parse(raw);if(data?.version===1||data?.version===2||data?.version===3||data?.configuration==='expression-v3')throw new Error('This older Expression save was preserved as a backup. Start a fresh run for the updated playtest configuration.');
- if(![4,5,6,7,8,9,10,11].includes(data?.version)||data.configuration!==config.id)throw new Error('Unsupported save version or configuration');if(data.developer&&!developer)throw new Error('Developer saves must stay in Developer Mode');const s=data.state;if(!s||typeof data.started!=='boolean')throw new Error('Invalid game state');const state=data.version>=6?hydrateV6(s):migrateLegacy(s,data.version);if(data.version<8)state.algebraSession=migrateAlgebraSession(state.algebraSession);if(data.version<9)state.geometrySession=freshGeometrySession();if(data.version<10)state.seriesSession=freshSeriesSession();if(data.version<11)state.linearAlgebraSession=freshLinearSession();
+ if(![4,5,6,7,8,9,10,11,12].includes(data?.version)||data.configuration!==config.id)throw new Error('Unsupported save version or configuration');if(data.developer&&!developer)throw new Error('Developer saves must stay in Developer Mode');const s=data.state;if(!s||typeof data.started!=='boolean')throw new Error('Invalid game state');const state=data.version>=6?hydrateV6(s):migrateLegacy(s,data.version);if(data.version<8)state.algebraSession=migrateAlgebraSession(state.algebraSession);if(data.version<9)state.geometrySession=freshGeometrySession();if(data.version<10)state.seriesSession=freshSeriesSession();if(data.version<11)state.linearAlgebraSession=freshLinearSession();if(data.version<12)state.unificationSession=freshUnificationSession();
  if(!validateAlgebraSession(state.algebraSession))throw new Error('Invalid Algebra session');
  if(!validateGeometrySession(state.geometrySession))throw new Error('Invalid Geometry session');
  if(!validateSeriesSession(state.seriesSession))throw new Error('Invalid Series session');
  if(!validateLinearSession(state.linearAlgebraSession))throw new Error('Invalid Linear Algebra session');
+ if(!validateUnificationSession(state.unificationSession))throw new Error('Invalid Unification session');
+ if(!state.linearAlgebraSession.unificationReady&&(state.unificationSession.lens||state.unificationSession.steps||state.unificationSession.endingClaimed||state.unificationSession.replays||state.unificationSession.footprint!=='compact-basin'||state.unificationSession.schedule!=='full-current'||state.unificationSession.feedback!=='soft-return'))throw new Error('Unification progress requires the saved Linear Algebra capstone.');
  if(state.algebraSession.geometryReady&&state.proof.algebra<=0)throw new Error('Geometry readiness requires an earned Algebra prestige.');
  if(state.geometrySession.affinity&&!state.algebraSession.solved.includes(state.geometrySession.affinity))throw new Error('Geometry affinity requires its solved Algebra engine.');
  if(!state.algebraSession.geometryReady&&(state.geometrySession.tesserae>0||state.geometrySession.upgrades.length||state.geometrySession.affinity||state.geometrySession.cells.join(',')!==freshGeometrySession().cells.join(',')||state.geometrySession.areaStudyClaimed||state.geometrySession.boundaryStudyClaimed||state.geometrySession.capstoneClaimed||state.geometrySession.atlasStudyClaimed||state.geometrySession.seriesReady))throw new Error('Geometry progress requires the Algebra chapter capstone.');

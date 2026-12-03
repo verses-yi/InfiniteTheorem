@@ -5,7 +5,7 @@ import {testingLayers,createTestingCheckpoint,validateTestingState} from './test
 import {canPrestigeAlgebra,earnAlgebra,startChallenge,challengeSpecs} from './proof.ts';
 
 test('testing registry has fresh, major system, six Challenge, and prestige checkpoints',()=>{
- assert.deepEqual(testingLayers.map(x=>x.id),['expression','proof','algebra','geometry','series','linear-algebra']);
+ assert.deepEqual(testingLayers.map(x=>x.id),['expression','proof','algebra','geometry','series','linear-algebra','unification']);
  const expression=testingLayers[0];assert.deepEqual(expression.checkpoints.map(x=>x.id),['fresh-expression','linear-unlocked','quadratic-unlocked','factor-unlocked','exponent-unlocked','ready-proof']);
  const proof=testingLayers[1];for(const id of ['fresh-proof','early-proof','automation-unlocked','maximum-product','weighted-optimization','induction','strong-induction','equivalence','deduction','challenge-1','challenge-2','challenge-3','challenge-4','challenge-5','challenge-6','mid-proof','late-proof','final-challenge','final-insight','ready-algebra'])assert(proof.checkpoints.some(x=>x.id===id),id);
  for(const point of expression.checkpoints)assert(validateTestingState('expression',createTestingCheckpoint('expression',point.id)),point.id);
@@ -14,6 +14,7 @@ test('testing registry has fresh, major system, six Challenge, and prestige chec
  const geometry=testingLayers[3];assert.deepEqual(geometry.checkpoints.map(x=>x.id),['fresh-geometry','first-studies','series-ready','atlas-study']);for(const point of geometry.checkpoints)assert(validateTestingState('geometry',createTestingCheckpoint('geometry',point.id)),point.id);
  const series=testingLayers[4];assert.deepEqual(series.checkpoints.map(x=>x.id),['fresh-series','burst-window','burst-complete','series-ready','forecast-six']);for(const point of series.checkpoints)assert(validateTestingState('series',createTestingCheckpoint('series',point.id)),point.id);
  const linear=testingLayers[5];assert.deepEqual(linear.checkpoints.map(x=>x.id),['fresh-linear','intro-focus','bottleneck','capstone']);for(const point of linear.checkpoints)assert(validateTestingState('linear-algebra',createTestingCheckpoint('linear-algebra',point.id)),point.id);
+ const finale=testingLayers[6];assert.deepEqual(finale.checkpoints.map(x=>x.id),['unification-intro','before-readout','post-ending']);for(const point of finale.checkpoints)assert(validateTestingState('unification',createTestingCheckpoint('unification',point.id)),point.id);
 });
 
 test('Fresh Proof reflects exactly the natural first prestige and its initial state',()=>{

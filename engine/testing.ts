@@ -6,6 +6,8 @@ import {buyGeometryUpgrade,claimGeometryCapstone,claimGeometryStudy,toggleGeomet
 import {advanceSeriesPlanStep,buySeriesUpgrade,commitSeriesWindow,setSeriesHorizon,setSeriesRecipe,validateSeriesSession} from './series.ts';
 import {SERIES_CONFIG} from './series-config.ts';
 import {configureLinearMatrix,runLinearPlan,selectLinearAdapter,validateLinearSession,buyLinearUpgrade} from './linear-algebra.ts';
+import {advanceUnification,claimUnificationEnding,chooseUnification,validateUnificationSession} from './unification.ts';
+import {UNIFICATION_CONFIG} from './unification-config.ts';
 import {buyIdentity,buyProofUpgrade,buySystemUpgrade,canPrestigeAlgebra,challengeRequirements,challengeSpecs,completeChallenge,deductionSpecs,discoverTheorem,earnAlgebra,identitySpecs,optimizationEffectiveOutput,proofUpgrades,startChallenge,systemUpgradeCost,knowledgeCost,buyKnowledge} from './proof.ts';
 
 export type TestingLayerId=string;
@@ -140,6 +142,14 @@ const linearCheckpoints:TestingCheckpoint[]=[
 ];
 const validateLinearLayer=(s:State)=>s.config===config.id&&s.seriesSession.linearAlgebraReady&&validateLinearSession(s.linearAlgebraSession)&&Number.isFinite(derived(s).rate);
 registerTestingLayer({id:'linear-algebra',name:'Linear Algebra',currencies:['Charge'],systems:['two-port-routing','series-adapters','wide-manifold'],controls:['allocation matrix','source adapter','preview calculation','routing action','upgrades','time simulation','custom checkpoints'],fresh:()=>linearAlgebraCheckpoint('fresh-linear'),stages:{fresh:'fresh-linear',early:'intro-focus',mid:'bottleneck',late:'capstone',prePrestige:'capstone'},checkpoints:linearCheckpoints,validate:validateLinearLayer});
+function unificationCheckpoint(id:string){const s=linearAlgebraCheckpoint('capstone'),u=s.unificationSession;if(id==='unification-intro')return s;if(id==='before-readout'){chooseUnification(u,'schedule','echo');chooseUnification(u,'feedback','soft-return');advanceUnification(u);return s;}if(id==='post-ending'){while(!s.unificationSession.endingClaimed&&s.unificationSession.steps<UNIFICATION_CONFIG.stepLimit){advanceUnification(u);claimUnificationEnding(u,s.linearAlgebraSession);}if(!s.unificationSession.endingClaimed)throw new Error('Could not claim the Unification ending fixture.');return s;}throw new Error(`Unknown Unification checkpoint ${id}`);}
+const unificationCheckpoints:TestingCheckpoint[]=[
+ {id:'unification-intro',name:'Unification · choose the convergence',summary:'All earlier receipts are saved; choose a Geometry target, Series schedule and Linear feedback preset.',create:()=>unificationCheckpoint('unification-intro')},
+ {id:'before-readout',name:'Before the readout · one-time hit',summary:'The Echo briefly reaches the compact target but its true limit is zero.',create:()=>unificationCheckpoint('before-readout')},
+ {id:'post-ending',name:'After the ending · replay or return',summary:'A stable plan has earned the ending title. Earlier chapter receipts remain saved.',create:()=>unificationCheckpoint('post-ending')},
+];
+const validateUnificationLayer=(s:State)=>s.config===config.id&&s.seriesSession.linearAlgebraReady&&s.linearAlgebraSession.unificationReady&&validateUnificationSession(s.unificationSession)&&Number.isFinite(derived(s).rate);
+registerTestingLayer({id:'unification',name:'Unification',currencies:['Charge'],systems:['geometry-footprint','series-schedule','linear-feedback','convergence-lens'],controls:['choose a target','choose a sequence','choose feedback','step recurrence','live convergence forecast','ending and replay','custom checkpoints'],fresh:()=>unificationCheckpoint('unification-intro'),stages:{fresh:'unification-intro',early:'before-readout',mid:'before-readout',late:'post-ending',prePrestige:'post-ending'},checkpoints:unificationCheckpoints,validate:validateUnificationLayer});
 
 export function getTestingLayer(id:TestingLayerId){const found=testingLayers.find(x=>x.id===id);if(!found)throw new Error(`Testing layer is not registered: ${id}`);return found;}
 export function createTestingCheckpoint(layer:TestingLayerId,id:string){const def=getTestingLayer(layer),point=def.checkpoints.find(x=>x.id===id);if(!point)throw new Error(`Unknown ${def.name} checkpoint: ${id}`);const s=point.create();if(!def.validate(s))throw new Error(`Generated checkpoint failed ${def.name} validation: ${point.name}`);return s;}
