@@ -134,6 +134,7 @@ function buyPrestige(){if(!window.confirm('Prestige for '+prestigeReward(props.s
 .upgrade-groups .card{margin:0}
 .upgrade-groups .card:last-child:nth-child(odd){grid-column:1/-1}
 .upgrade-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:10px;border-top:1px solid var(--border);padding:.45rem 0;margin:.35rem 0}
+.upgrade-row.purchase-card{padding:.65rem .75rem;border-radius:var(--radius-control)}
 .upgrade-row span{display:grid;gap:2px}
 .upgrade-row button{align-self:end}
 .upgrade-row small{color:var(--muted);line-height:1.35}
