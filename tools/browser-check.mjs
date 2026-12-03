@@ -56,8 +56,8 @@ try{
   const firstProducer=page.locator('.producer').first();
   assert.equal(await firstBuy.isEnabled(),true);
   const affordableButtonColors=await firstBuy.evaluate(el=>({background:getComputedStyle(el).backgroundColor,text:getComputedStyle(el).color,border:getComputedStyle(el).borderColor}));
-  assert.notEqual(affordableButtonColors.background,'rgb(28, 48, 47)','Expression affordability should not use the old green');
-  assert.equal(affordableButtonColors.text,'rgb(255, 255, 255)');assert.equal(affordableButtonColors.border,'rgb(185, 165, 245)');
+  assert.equal(affordableButtonColors.background,'rgb(167, 139, 250)','affordable Expression buttons use the solid layer accent');
+  assert.equal(affordableButtonColors.text,'rgb(8, 17, 32)','layer-colored purchase buttons use high-contrast dark text');assert.equal(affordableButtonColors.border,'rgb(167, 139, 250)');
   const affordableCardBackground=await firstProducer.evaluate(el=>getComputedStyle(el).backgroundColor);
   assert.notEqual(affordableCardBackground,'rgb(28, 48, 47)','affordable Expression cards use a lavender tint');
   assert.match(await firstBuy.getAttribute('class'),/purchase-control--affordable/);
@@ -178,7 +178,7 @@ try{
   const efficiencyButton=constantEfficiency.locator('.buy-button');
   assert.match(await efficiencyButton.getAttribute('class'),/purchase-control--purchased/);
   assert.equal(await efficiencyButton.isDisabled(),true,'completed one-time purchase buttons are disabled');
-  assert.equal(await efficiencyButton.evaluate(el=>getComputedStyle(el).color),'rgb(185, 165, 245)','purchased Expression buttons use lavender text');
+  assert.equal(await efficiencyButton.evaluate(el=>getComputedStyle(el).color),'rgb(167, 139, 250)','purchased Expression buttons use the vibrant layer accent');
   const upgradeButtonGaps=await symbolicPage.locator('.upgrade-row').evaluateAll(rows=>rows.map(row=>{const button=row.querySelector('button'),rowRect=row.getBoundingClientRect(),buttonRect=button.getBoundingClientRect();return rowRect.bottom-buttonRect.bottom;}));
   assert(upgradeButtonGaps.length>1&&Math.max(...upgradeButtonGaps)-Math.min(...upgradeButtonGaps)<1,'upgrade buttons should sit at the bottom of their rows');
   const constantAmplification=symbolicPage.locator('.upgrade-row').filter({hasText:'Constant Amplification'});

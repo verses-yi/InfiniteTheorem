@@ -110,9 +110,9 @@ function buyPrestige(){if(!window.confirm('Prestige for '+prestigeReward(props.s
 .objective,.card{padding:12px;background:var(--panel);border:1px solid var(--border);margin:8px 0}
 .objective h2,.card h3{margin:.25rem 0;color:var(--primary);font-family:Georgia,serif}
 .objective p{margin:.35rem 0}
-.objective progress{width:100%;height:10px;accent-color:#9fceb0}
-.clicker{display:flex;flex-direction:column;align-items:center;justify-content:center;width:clamp(108px,16vw,132px);height:clamp(108px,16vw,132px);margin:12px auto 0;border-radius:50%;border:2px solid #b8a8e5;background:radial-gradient(circle at 35% 30%,#51476d,#27243d 68%);box-shadow:0 0 28px #a99ad933,inset 0 0 20px #ddd3ff1c;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.clicker:active{transform:none;background:radial-gradient(circle at 35% 30%,#51476d,#27243d 68%)}
+.objective progress{width:100%;height:10px;accent-color:var(--color-expression)}
+.clicker{display:flex;flex-direction:column;align-items:center;justify-content:center;width:clamp(108px,16vw,132px);height:clamp(108px,16vw,132px);margin:12px auto 0;border-radius:50%;border:2px solid var(--color-expression);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--color-expression) 35%,var(--panel)),var(--surface) 72%);box-shadow:0 0 28px color-mix(in srgb,var(--color-expression) 30%,transparent),inset 0 0 20px color-mix(in srgb,var(--color-expression) 18%,transparent);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.clicker:active{transform:none;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--color-expression) 35%,var(--panel)),var(--surface) 72%)}
 .clicker span{font:2.2rem Georgia,serif;color:var(--primary)}
 .clicker small{letter-spacing:.2em;color:var(--muted)}
 .click-hint{text-align:center;color:var(--muted);font-size:.95rem;margin:3px 0 8px}
@@ -122,9 +122,9 @@ function buyPrestige(){if(!window.confirm('Prestige for '+prestigeReward(props.s
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
 .producer{display:flex;flex-direction:column;margin:0}
 .producer .buy-button{align-self:flex-start;margin-top:auto}
-.buy-button.purchase-control--affordable:not(:disabled){background:color-mix(in srgb,var(--layer-accent,var(--color-expression)) 55%,#171c2d);border-color:var(--layer-accent,var(--color-expression));color:#fff;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--layer-accent,var(--color-expression)) 48%,transparent)}
-.buy-button.purchase-control--affordable:not(:disabled):hover{background:color-mix(in srgb,var(--layer-accent,var(--color-expression)) 68%,#171c2d);border-color:var(--layer-accent,var(--color-expression));color:#fff}
-.purchased-cell{background:linear-gradient(145deg,#39311d,#28263a);border-color:#b99a50;box-shadow:inset 0 0 0 1px #e4ca7830}
+.buy-button.purchase-control--affordable:not(:disabled){background:var(--layer-accent,var(--color-expression));border-color:var(--layer-accent,var(--color-expression));color:var(--purchase-text);box-shadow:0 4px 16px color-mix(in srgb,var(--layer-accent,var(--color-expression)) 34%,transparent)}
+.buy-button.purchase-control--affordable:not(:disabled):hover{background:color-mix(in srgb,var(--layer-accent,var(--color-expression)) 86%,white);border-color:var(--layer-accent,var(--color-expression));color:var(--purchase-text)}
+.purchased-cell{background:color-mix(in srgb,var(--layer-accent,var(--color-expression)) 25%,var(--panel));border-color:var(--layer-accent,var(--color-expression));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--layer-accent,var(--color-expression)) 22%,transparent)}
 .upgrade-row.purchased-cell{padding-inline:.55rem;border-radius:3px}
 .producer p{margin:.3rem 0}
 .producer button,.upgrade-row button,.objective button{min-height:38px;padding:.45rem .7rem}
