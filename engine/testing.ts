@@ -1,74 +1,99 @@
-import {config,discoveryIds,type Discovery,type Producer} from './content.ts';
+import {config,discoveryIds,type Discovery} from './content.ts';
 import {amount,buy,canPrestige,derived,fresh,preview,type State} from './game.ts';
-import {addProofStep,buyProofUpgrade,challengeSpecs,completeChallenge,earnAlgebra,proofChains,proofUpgrades,startChallenge} from './proof.ts';
+import {buyIdentity,buyProofUpgrade,buySystemUpgrade,canPrestigeAlgebra,challengeRequirements,challengeSpecs,completeChallenge,deductionSpecs,discoverTheorem,earnAlgebra,identitySpecs,optimizationEffectiveOutput,proofUpgrades,startChallenge,systemUpgradeCost,knowledgeCost,buyKnowledge} from './proof.ts';
 
 export type TestingLayerId=string;
 export type TestingCheckpoint={id:string;name:string;summary:string;create:()=>State};
 export type TestingLayerDefinition={id:TestingLayerId;name:string;currencies:string[];systems:string[];controls:string[];fresh:()=>State;stages:{fresh:string;early:string;mid:string;late:string;prePrestige:string};checkpoints:TestingCheckpoint[];validate:(state:State)=>boolean};
 
-function giveUnits(s:State,value:number){const next=amount(value);if(next>s.balance)s.lifetime+=next-s.balance;s.balance=next;s.revision++;}
-function grantProofs(s:State,value:number){const next=Math.max(0,Math.floor(value)),delta=next-s.proofs;if(delta>0){s.proof.spent+=delta;s.proof.cycleEarned+=delta;s.proof.lifetimeEarned+=delta;}else if(delta<0)s.proof.spent=Math.max(0,s.proof.spent+delta);s.proofs=next;s.revision++;}
-function purchaseDiscovery(s:State,id:Discovery){const p=preview(s,id);if(!p.count){giveUnits(s,Number(p.cost)/1e9);const refreshed=preview(s,id);if(!refreshed.count||!buy(s,refreshed))throw new Error(`Could not construct valid ${id} checkpoint.`);return;}if(!buy(s,p))throw new Error(`Could not purchase ${id}.`);}
-function createExpressionReady():State{const s=fresh();for(const id of discoveryIds)purchaseDiscovery(s,id);giveUnits(s,config.prestige.cost);if(!canPrestige(s))throw new Error('Expression prestige checkpoint is not eligible.');return s;}
-function createFreshProof():State{const s=createExpressionReady();if(!buy(s,preview(s,'proof'))||s.proofs!==1||!s.proof.upgrades.includes('buy-max'))throw new Error('Fresh Proof checkpoint did not match the first natural prestige.');return s;}
-function addProofCurrency(s:State,value:number){if(s.proofs<value)grantProofs(s,value);}
-function buyProofUpgradeAt(s:State,id:string){const upgrade=proofUpgrades.find(item=>item.id===id);if(!upgrade)throw new Error(`Unknown Proof upgrade: ${id}`);addProofCurrency(s,upgrade.cost);if(!buyProofUpgrade(s,id))throw new Error(`Could not construct valid Proof upgrade ${id}.`);}
-function establishAmgm(s:State){if(!s.proof.upgrades.includes('reasoning'))buyProofUpgradeAt(s,'reasoning');for(const step of proofChains.amgm)if(!addProofStep(s,'amgm',step))throw new Error('Could not establish the AM–GM theorem checkpoint.');}
-function completeChallengeForCheckpoint(s:State,id:number){if(s.proof.challenge)throw new Error('A Challenge is already active.');if(!startChallenge(s,id))throw new Error(`Challenge ${id} prerequisites are incomplete.`);const target=challengeSpecs[id-1].target;giveUnits(s,target);if(!completeChallenge(s)||!s.proof.challenges.includes(id))throw new Error(`Could not complete Challenge ${id}.`);}
-function reachChallenges(s:State,last:number){establishAmgm(s);for(let id=1;id<=last;id++){if(id===6&&!s.proof.upgrades.includes('final-reasoning'))buyProofUpgradeAt(s,'final-reasoning');completeChallengeForCheckpoint(s,id);}}
+function setUnits(s:State,n:number){s.balance=amount(n);if(s.lifetime<s.balance)s.lifetime=s.balance;s.revision++;}
+function setProofs(s:State,n:number){s.proofs=n;s.proof.spent=Math.max(s.proof.spent,n);s.proof.cycleEarned=Math.max(s.proof.cycleEarned,n);s.proof.lifetimeEarned=Math.max(s.proof.lifetimeEarned,n);s.proof.totalProofs=Math.max(s.proof.totalProofs,n);if(n>0)s.proofUnlocked=s.proofAwarded=true;s.revision++;}
+function setKnowledge(s:State,n:number){s.proof.knowledge=n;s.revision++;}
+function setInsight(s:State,n:number){s.proof.insight=n;s.revision++;}
+function purchaseDiscovery(s:State,id:Discovery){const p=preview(s,id);if(!p.count){setUnits(s,Number(p.cost)/1e9);const refreshed=preview(s,id);if(!refreshed.count||!buy(s,refreshed))throw new Error(`Could not construct valid ${id} checkpoint.`);return;}if(!buy(s,p))throw new Error(`Could not purchase ${id}.`);}
+function expressionReady():State{const s=fresh();for(const id of discoveryIds)purchaseDiscovery(s,id);setUnits(s,config.prestige.cost);if(!canPrestige(s))throw new Error('Expression prestige checkpoint is not eligible.');return s;}
+function freshProof():State{const s=expressionReady();if(!buy(s,preview(s,'proof'))||s.proofs!==1||!s.proof.buyMaxUnlocked)throw new Error('Fresh Proof checkpoint did not match the first natural prestige.');return s;}
+function ensureP(s:State,n:number){if(s.proofs<n)setProofs(s,n);}
+function ensureK(s:State,n:number){if(s.proof.knowledge<n)setKnowledge(s,n);}
+function ensureI(s:State,n:number){if(s.proof.insight<n)setInsight(s,n);}
+function buyUpgrade(s:State,id:string){const u=proofUpgrades.find(x=>x.id===id);if(!u)throw new Error(`Unknown Proof upgrade ${id}`);ensureP(s,u.cost);if(!buyProofUpgrade(s,id))throw new Error(`Proof upgrade ${id} prerequisites were not satisfied.`);}
+function buySys(s:State,id:string,currency:'P'|'K'|'I'='K'){const cost=systemUpgradeCost(s,id);if(!Number.isFinite(cost))throw new Error(`Unknown system upgrade ${id}`);if(currency==='P')ensureP(s,cost);else if(currency==='K')ensureK(s,cost);else ensureI(s,cost);if(!buySystemUpgrade(s,id))throw new Error(`System upgrade ${id} prerequisites were not satisfied.`);}
+function buyRepeat(s:State,id:string){const cost=knowledgeCost(s,id);if(!Number.isFinite(cost))throw new Error(`Unknown repeatable upgrade ${id}`);if(['capacity','strengthA','strengthB','mastery','m','n','optimizationProof'].includes(id))ensureP(s,cost);else if(['logical','theorem','knowledge','proof','optimization','induction','equivalence'].includes(id))ensureI(s,cost);else ensureK(s,cost);if(!buyKnowledge(s,id))throw new Error(`Repeatable upgrade ${id} prerequisites were not satisfied.`);}
+function setupProof(s:State,count=9){for(const upgrade of proofUpgrades.slice(0,count))buyUpgrade(s,upgrade.id);}
+function prepareOptimization(s:State){if(!s.proof.upgrades.includes('optimization'))setupProof(s);for(const [id,target] of [['strengthA',5],['strengthB',5],['mastery',10]] as const){while((s.proof.knowledgeUpgrades[id]??0)<target)buyRepeat(s,id);}s.proof.weightedA=5;s.proof.weightedSum=10;}
+function meetOptimizationGate(s:State){prepareOptimization(s);if(!s.proof.challenges.includes(1))completeChallengeFixture(s,1);if(!s.proof.discoveries.includes('weighted'))buySys(s,'weighted','P');if(optimizationOutputFor(s)<1e5)throw new Error(`Fixture Optimization output too low: ${optimizationOutputFor(s)}`);}
+function completeChallengeFixture(s:State,id:number){if(s.proof.challenge)throw new Error('Challenge already active.');if(!startChallenge(s,id))throw new Error(`Challenge ${id} requirements incomplete: unsupported checkpoint setup.`);setUnits(s,challengeSpecs[id-1].target);if(!completeChallenge(s))throw new Error(`Could not complete Challenge ${id}.`);}
+function reachInduction(s:State,depth=15){if(!s.proof.upgrades.includes('induction')){meetOptimizationGate(s);buyUpgrade(s,'induction');}ensureK(s,1e8);while(s.proof.induction.depth<depth)buyRepeat(s,'depth');}
+function reachEquivalence(s:State){reachInduction(s,15);if(!s.proof.challenges.includes(1))completeChallengeFixture(s,1);if(!s.proof.challenges.includes(2))completeChallengeFixture(s,2);if(!s.proof.upgrades.includes('equivalence'))buyUpgrade(s,'equivalence');for(const identity of ['commutative','associative','distributive','product-powers','power-power','binomial-square','difference-squares','completing-square']){const spec=awaitlessIdentity(identity);if(!s.proof.equivalence.identities.includes(identity)){ensureK(s,spec.cost);if(!buyIdentity(s,identity))throw new Error(`Could not buy identity ${identity}`);}}}
+function awaitlessIdentity(id:string){return identitySpecs.find(x=>x.id===id)!;}
+function reachDeduction(s:State){reachEquivalence(s);if(!s.proof.challenges.includes(3))completeChallengeFixture(s,3);if(!s.proof.upgrades.includes('deduction'))buyUpgrade(s,'deduction');ensureK(s,1e100);for(const id of ['equality-rules','transitivity','nonnegative-squares','square-inequality','am-gm','weighted-am-gm','induction-principle','strong-induction-principle','geometric-sum','binomial-theorem']){if(!s.proof.deduction.discoveries.includes(id)){const spec=deductionSpecs.find(x=>x.id===id)!;ensureK(s,spec.cost);if(!discoverTheorem(s,id))throw new Error(`Could not discover theorem ${id}: ${JSON.stringify(spec.requires)}`);}}}
+function reachSynthesis(s:State){reachDeduction(s);for(const id of ['synthesis-one','synthesis-two']){const spec=deductionSpecs.find(x=>x.id===id)!;for(const req of spec.requires){if(req==='strong-induction-principle'&&!s.proof.deduction.discoveries.includes(req)){buySys(s,'strongInduction');const principle=deductionSpecs.find(x=>x.id==='strong-induction-principle')!;ensureK(s,principle.cost);discoverTheorem(s,'strong-induction-principle');}if(req==='weighted-am-gm'||req==='geometric-sum'||req==='binomial-theorem'){if(!s.proof.deduction.discoveries.includes(req))throw new Error(`Missing synthesis prerequisite ${req}`);}}ensureK(s,spec.cost);if(!s.proof.deduction.discoveries.includes(id)&&!discoverTheorem(s,id))throw new Error(`Could not discover ${id}`);}}
+function prepareThroughChallenge(s:State,lastCompleted:number){
+ prepareOptimization(s);
+ if(lastCompleted>=1&&!s.proof.challenges.includes(1))completeChallengeFixture(s,1);
+ if(lastCompleted>=1&&!s.proof.discoveries.includes('weighted'))buySys(s,'weighted','P');
+ if(lastCompleted>=2){reachInduction(s,15);if(!s.proof.challenges.includes(2))completeChallengeFixture(s,2);}
+ if(lastCompleted>=3){reachEquivalence(s);if(!s.proof.challenges.includes(3))completeChallengeFixture(s,3);}
+ if(lastCompleted>=4){reachDeduction(s);for(const id of ['theorem-resonance','higher-proof']){const u=proofUpgrades.find(x=>x.id===id)!;ensureP(s,u.cost);if(!s.proof.upgrades.includes(id)&&!buyProofUpgrade(s,id))throw new Error(`Could not purchase ${id}`);}if(!s.proof.deduction.discoveries.includes('induction-principle'))throw new Error('Induction Principle missing');if(!s.proof.deduction.discoveries.includes('am-gm'))throw new Error('AM–GM missing');if(!s.proof.challenges.includes(4))completeChallengeFixture(s,4);const u=proofUpgrades.find(x=>x.id==='mathematical-unity')!;ensureP(s,u.cost);if(!s.proof.upgrades.includes(u.id)&&!buyProofUpgrade(s,u.id))throw new Error('Could not purchase Mathematical Unity');}
+ if(lastCompleted>=5){reachSynthesis(s);ensureK(s,1e18);for(const id of ['synthesis-one','synthesis-two'])if(!s.proof.deduction.discoveries.includes(id)&&!discoverTheorem(s,id))throw new Error(`Could not discover ${id}`);if(!s.proof.challenges.includes(5))completeChallengeFixture(s,5);}
+ if(lastCompleted>=6){const u=proofUpgrades.find(x=>x.id==='absolute-proof')!;ensureP(s,u.cost);if(!s.proof.upgrades.includes(u.id)&&!buyProofUpgrade(s,u.id))throw new Error('Could not purchase Absolute Proof');ensureK(s,1e25);if(!s.proof.deduction.discoveries.includes('unification')&&!discoverTheorem(s,'unification'))throw new Error('Could not discover Mathematical Unification');if(!s.proof.challenges.includes(6))completeChallengeFixture(s,6);}
+}
+function prepareChallenge(s:State,id:number){if(id===1)prepareOptimization(s);else prepareThroughChallenge(s,id-1);if(id>=2)reachInduction(s,15);if(id>=3)reachEquivalence(s);if(id>=4){reachDeduction(s);for(const u of ['theorem-resonance','higher-proof']){const spec=proofUpgrades.find(x=>x.id===u)!;ensureP(s,spec.cost);if(!s.proof.upgrades.includes(u)&&!buyProofUpgrade(s,u))throw new Error(`Could not purchase ${u}`);}}
+ if(id>=5){reachSynthesis(s);if(!s.proof.challenges.includes(4))completeChallengeFixture(s,4);const unity=proofUpgrades.find(x=>x.id==='mathematical-unity')!;ensureP(s,unity.cost);if(!s.proof.upgrades.includes(unity.id)&&!buyProofUpgrade(s,unity.id))throw new Error('Could not purchase Mathematical Unity');ensureK(s,1e18);for(const node of ['synthesis-one','synthesis-two'])if(!s.proof.deduction.discoveries.includes(node)&&!discoverTheorem(s,node))throw new Error(`Could not discover ${node}`);}
+ if(id===6){if(!s.proof.challenges.includes(5))completeChallengeFixture(s,5);const last=proofUpgrades.find(x=>x.id==='absolute-proof')!;ensureP(s,last.cost);if(!s.proof.upgrades.includes(last.id)&&!buyProofUpgrade(s,last.id))throw new Error('Could not purchase Absolute Proof');ensureK(s,1e25);if(!s.proof.deduction.discoveries.includes('unification')&&!discoverTheorem(s,'unification'))throw new Error('Could not discover Mathematical Unification');}
+}
+const optimizationOutputFor=optimizationEffectiveOutput;
 function createProofCheckpoint(id:string):State{
-  const s=createFreshProof();
-  if(id==='fresh-proof')return s;
-  if(id==='early-proof'){establishAmgm(s);grantProofs(s,5);return s;}
-  if(id==='automation-unlocked'){buyProofUpgradeAt(s,'automation');return s;}
-  if(id==='maximum-product'){establishAmgm(s);return s;}
-  if(id==='weighted-optimization'){reachChallenges(s,2);return s;}
-  if(id==='mathematical-equivalence'){reachChallenges(s,3);buyProofUpgradeAt(s,'advanced-deduction');for(const step of proofChains.differenceSquares)addProofStep(s,'differenceSquares',step);return s;}
-  if(id==='logical-deduction'){establishAmgm(s);buyProofUpgradeAt(s,'advanced-deduction');return s;}
-  const challengeMatch=/^challenge-(\d)$/.exec(id);
-  if(challengeMatch){const n=Number(challengeMatch[1]);reachChallenges(s,n-1);if(n===6)buyProofUpgradeAt(s,'final-reasoning');if(!startChallenge(s,n))throw new Error(`Could not enter Challenge ${n} checkpoint.`);return s;}
-  if(id==='mid-proof'){reachChallenges(s,3);buyProofUpgradeAt(s,'advanced-deduction');return s;}
-  if(id==='late-proof'){reachChallenges(s,5);return s;}
-  if(id==='final-challenge'){reachChallenges(s,5);buyProofUpgradeAt(s,'final-reasoning');if(!startChallenge(s,6))throw new Error('Could not enter final Challenge checkpoint.');return s;}
-  if(id==='ready-algebra'){reachChallenges(s,6);grantProofs(s,1000);if(!s.proof.algebraEligible||s.proofs<1000)throw new Error('Algebra prestige checkpoint is not eligible.');return s;}
-  throw new Error(`Unknown Proof checkpoint: ${id}`);
+ const s=freshProof();if(id==='fresh-proof')return s;
+ if(id==='early-proof'){setupProof(s,3);return s;}
+ if(id==='automation-unlocked'){setupProof(s,5);return s;}
+ if(id==='maximum-product'){setupProof(s);return s;}
+ if(id==='weighted-optimization'){meetOptimizationGate(s);return s;}
+ if(id==='induction'){meetOptimizationGate(s);buyUpgrade(s,'induction');return s;}
+ if(id==='equivalence'||id==='mathematical-equivalence'){reachEquivalence(s);return s;}
+ if(id==='deduction'||id==='logical-deduction'){reachDeduction(s);return s;}
+ const match=/^challenge-(\d)$/.exec(id);if(match){const n=Number(match[1]);prepareChallenge(s,n);if(!startChallenge(s,n))throw new Error(`Could not enter Challenge ${n}: ${JSON.stringify(challengeRequirementsLookup(s,n))}`);return s;}
+ if(id==='mid-proof'){reachEquivalence(s);return s;}
+ if(id==='late-proof'){prepareThroughChallenge(s,5);return s;}
+ if(id==='final-challenge'){prepareChallenge(s,6);if(!startChallenge(s,6))throw new Error('Could not enter final Challenge.');return s;}
+ if(id==='strong-induction'){prepareThroughChallenge(s,2);buySys(s,'strongInduction');return s;}
+ if(id==='final-insight'){prepareThroughChallenge(s,6);ensureI(s,1e20);buySys(s,'unifiedReasoning','I');return s;}
+ if(id==='ready-algebra'){prepareThroughChallenge(s,6);ensureI(s,1e50);buySys(s,'unifiedReasoning','I');setProofs(s,1e100);s.proof.algebraEligible=true;if(!canPrestigeAlgebra(s))throw new Error('Ready Algebra checkpoint does not satisfy prestige.');return s;}
+ throw new Error(`Unknown Proof checkpoint ${id}`);
 }
-function expressionCheckpoint(id:string):State{
-  const s=fresh();if(id==='fresh-expression')return s;
-  const last:Record<string,number>={'linear-unlocked':1,'quadratic-unlocked':2,'factor-unlocked':3,'exponent-unlocked':4};
-  if(id==='ready-proof'){for(const discovery of discoveryIds)purchaseDiscovery(s,discovery);giveUnits(s,config.prestige.cost);if(!canPrestige(s))throw new Error('First Proof checkpoint is not eligible.');return s;}
-  const count=last[id];if(count===undefined)throw new Error(`Unknown Expression checkpoint: ${id}`);
-  for(const discovery of discoveryIds.slice(0,count))purchaseDiscovery(s,discovery);
-  return s;
-}
+const challengeRequirementsLookup=challengeRequirements;
+function expressionCheckpoint(id:string){const s=fresh();if(id==='fresh-expression')return s;const steps:Record<string,number>={'linear-unlocked':1,'quadratic-unlocked':2,'factor-unlocked':3,'exponent-unlocked':4};if(id==='ready-proof'){for(const d of discoveryIds)purchaseDiscovery(s,d);setUnits(s,config.prestige.cost);return s;}const count=steps[id];if(count===undefined)throw new Error(`Unknown Expression checkpoint ${id}`);for(const d of discoveryIds.slice(0,count))purchaseDiscovery(s,d);return s;}
 const expressionCheckpoints:TestingCheckpoint[]=[
-  {id:'fresh-expression',name:'Fresh Expression',summary:'New save state: 0 Units, no producers or discoveries.',create:()=>expressionCheckpoint('fresh-expression')},
-  {id:'linear-unlocked',name:'Linear unlocked',summary:'Linear Discovery purchased; later producers remain locked.',create:()=>expressionCheckpoint('linear-unlocked')},
-  {id:'quadratic-unlocked',name:'Quadratic unlocked',summary:'Linear and Quadratic discoveries purchased.',create:()=>expressionCheckpoint('quadratic-unlocked')},
-  {id:'factor-unlocked',name:'Factor unlocked',summary:'Expression discoveries through Distribution purchased.',create:()=>expressionCheckpoint('factor-unlocked')},
-  {id:'exponent-unlocked',name:'Exponent unlocked',summary:'All four Expression discoveries purchased.',create:()=>expressionCheckpoint('exponent-unlocked')},
-  {id:'ready-proof',name:'Ready for first Proof',summary:`All discoveries are purchased and ${config.prestige.cost.toLocaleString()} Units are available for the normal prestige action.`,create:()=>expressionCheckpoint('ready-proof')},
+ {id:'fresh-expression',name:'Fresh Expression',summary:'New save state: 0 Units and no producers or discoveries.',create:()=>expressionCheckpoint('fresh-expression')},
+ {id:'linear-unlocked',name:'Linear unlocked',summary:'Linear is unlocked; later producers remain locked.',create:()=>expressionCheckpoint('linear-unlocked')},
+ {id:'quadratic-unlocked',name:'Quadratic unlocked',summary:'Linear and Quadratic discoveries are purchased.',create:()=>expressionCheckpoint('quadratic-unlocked')},
+ {id:'factor-unlocked',name:'Factor unlocked',summary:'Expression progression through Distribution is purchased.',create:()=>expressionCheckpoint('factor-unlocked')},
+ {id:'exponent-unlocked',name:'Exponent unlocked',summary:'All four Expression discoveries are purchased.',create:()=>expressionCheckpoint('exponent-unlocked')},
+ {id:'ready-proof',name:'Ready for first Proof',summary:`All discoveries are purchased and ${config.prestige.cost.toLocaleString()} Units are available.`,create:()=>expressionCheckpoint('ready-proof')},
 ];
-const proofCheckpointNames:Record<string,[string,string]>={
-  'fresh-proof':['Fresh Proof','Exactly one Proof after the first prestige; Buy Max is unlocked and other systems remain untouched.'],
-  'early-proof':['Early Proof','Mathematical Reasoning and AM–GM theorem are established.'],
-  'automation-unlocked':['Automation unlocked','The automation purchase is owned; producer toggles remain off.'],
-  'maximum-product':['Maximum Product unlocked','Mathematical Reasoning and the AM–GM theorem are established.'],
-  'weighted-optimization':['Weighted Optimization unlocked','Challenges I and II are complete and the weighted system is discovered.'],
-  'mathematical-equivalence':['Mathematical Equivalence unlocked','Challenges I–III are complete; Difference of Squares is proved.'],
-  'logical-deduction':['Logical Deduction unlocked','AM–GM is proved and Advanced Deduction is purchased.'],
-  'mid-proof':['Mid Proof','Challenges I–III and the logical deduction upgrade are complete.'],
-  'late-proof':['Late Proof','Challenges I–V and their natural prerequisites are complete.'],
-  'final-challenge':['Final Challenge','Final Reasoning is purchased and Challenge VI is active.'],
-  'ready-algebra':['Ready for Algebra prestige','All six Challenges are complete; Algebra eligibility and 1,000 spendable Proofs are present.'],
+const proofMeta:Record<string,[string,string]>={
+ 'fresh-proof':['Fresh Proof','Exactly one Proof after natural first prestige; Buy Max unlocked and other systems untouched.'],
+ 'early-proof':['Early Proof','The first three Proof upgrades are purchased.'],
+ 'automation-unlocked':['Automation unlocked','Automation is unlocked; autobuyers remain unpurchased and off.'],
+ 'maximum-product':['Maximum Product unlocked','Optimization is unlocked with the unweighted product objective.'],
+ 'weighted-optimization':['Weighted Optimization unlocked','Weighted objective, exponents, and eligible Optimization output are available.'],
+ 'induction':['Induction unlocked','Induction is unlocked at its starting depth and Knowledge production is active.'],
+ 'strong-induction':['Strong Induction','Challenge II and the second-order Induction recurrence are unlocked.'],
+ 'equivalence':['Mathematical Equivalence unlocked','Challenge II and the required Induction progression are complete.'],
+ 'deduction':['Logical Deduction unlocked','All eight identities and Challenge III are complete.'],
+ 'mid-proof':['Mid Proof','Equivalence systems are established for exercising mid-layer progression.'],
+ 'late-proof':['Late Proof','Proof upgrade and theorem prerequisites through Challenge V are prepared.'],
+ 'final-challenge':['Final Challenge','All sixteen Proof upgrades and prerequisite systems are prepared.'],
+ 'final-insight':['Final Insight progression','Challenge VI and Unified Reasoning are complete; the final Knowledge-based Insight scaling is active.'],
+ 'ready-algebra':['Ready for Algebra prestige','Unified Reasoning and exact spendable Proof/Insight thresholds are present.'],
 };
-const proofCheckpoints:TestingCheckpoint[]=[...Object.entries(proofCheckpointNames).map(([id,[name,summary]])=>({id,name,summary,create:()=>createProofCheckpoint(id)})),...challengeSpecs.map((challenge,index)=>{const id=`challenge-${index+1}`;return {id,name:`Challenge ${index+1} · ${challenge.name}`,summary:`Prerequisites through Challenge ${index} are complete; this checkpoint enters the selected Challenge.`,create:()=>createProofCheckpoint(id)};})];
+const proofCheckpoints:TestingCheckpoint[]=[...Object.entries(proofMeta).map(([id,[name,summary]])=>({id,name,summary,create:()=>createProofCheckpoint(id)})),...challengeSpecs.map((x,i)=>({id:`challenge-${i+1}`,name:`Challenge ${i+1} · ${x.name}`,summary:`Valid progression through Challenge ${i} with the selected Challenge active.`,create:()=>createProofCheckpoint(`challenge-${i+1}`)}))];
 const validateExpression=(s:State)=>s.config===config.id&&!s.proof.challenge&&Number.isFinite(derived(s).rate);
 const validateProof=(s:State)=>s.config===config.id&&s.proofAwarded&&Number.isFinite(derived(s).rate);
 export const testingLayers:TestingLayerDefinition[]=[];
-export function registerTestingLayer(layer:TestingLayerDefinition){const index=testingLayers.findIndex(existing=>existing.id===layer.id);if(index<0)testingLayers.push(layer);else testingLayers[index]=layer;return layer;}
+export function registerTestingLayer(layer:TestingLayerDefinition){const index=testingLayers.findIndex(x=>x.id===layer.id);if(index<0)testingLayers.push(layer);else testingLayers[index]=layer;return layer;}
 registerTestingLayer({id:'expression',name:'Expression',currencies:['Units'],systems:['linearDiscovery','quadraticDiscovery','distribution','exponentiation'],controls:['currency','producer quantities','upgrades','systems','prestige','production inspection','time simulation','custom checkpoints'],fresh:()=>expressionCheckpoint('fresh-expression'),stages:{fresh:'fresh-expression',early:'linear-unlocked',mid:'quadratic-unlocked',late:'exponent-unlocked',prePrestige:'ready-proof'},checkpoints:expressionCheckpoints,validate:validateExpression});
-registerTestingLayer({id:'proof',name:'Proof',currencies:['Proofs','Knowledge','Units'],systems:['amgm','weighted','difference-squares'],controls:['currency','producer quantities','upgrades','systems','variables','challenges','prestige','automation','production inspection','time simulation','custom checkpoints'],fresh:()=>createProofCheckpoint('fresh-proof'),stages:{fresh:'fresh-proof',early:'early-proof',mid:'mid-proof',late:'late-proof',prePrestige:'ready-algebra'},checkpoints:proofCheckpoints,validate:validateProof});
-export function getTestingLayer(id:TestingLayerId){const layer=testingLayers.find(item=>item.id===id);if(!layer)throw new Error(`Testing layer is not registered: ${id}`);return layer;}
-export function createTestingCheckpoint(layer:TestingLayerId,checkpoint:string){const def=getTestingLayer(layer),entry=def.checkpoints.find(item=>item.id===checkpoint);if(!entry)throw new Error(`Unknown ${def.name} checkpoint: ${checkpoint}`);const state=entry.create();if(!def.validate(state))throw new Error(`Generated checkpoint failed ${def.name} validation: ${entry.name}`);return state;}
-export function validateTestingState(layer:TestingLayerId,state:State){return getTestingLayer(layer).validate(state);}
+registerTestingLayer({id:'proof',name:'Proof',currencies:['Units','Proofs','Knowledge','Insight'],systems:['optimization','weighted','induction','equivalence','deduction','challenges','algebra'],controls:['currency','producer quantities','upgrades','systems','variables','challenges','prestige','automation','production inspection','time simulation','custom checkpoints'],fresh:()=>createProofCheckpoint('fresh-proof'),stages:{fresh:'fresh-proof',early:'early-proof',mid:'mid-proof',late:'late-proof',prePrestige:'ready-algebra'},checkpoints:proofCheckpoints,validate:validateProof});
+export function getTestingLayer(id:TestingLayerId){const found=testingLayers.find(x=>x.id===id);if(!found)throw new Error(`Testing layer is not registered: ${id}`);return found;}
+export function createTestingCheckpoint(layer:TestingLayerId,id:string){const def=getTestingLayer(layer),point=def.checkpoints.find(x=>x.id===id);if(!point)throw new Error(`Unknown ${def.name} checkpoint: ${id}`);const s=point.create();if(!def.validate(s))throw new Error(`Generated checkpoint failed ${def.name} validation: ${point.name}`);return s;}
+export function validateTestingState(layer:TestingLayerId,s:State){return getTestingLayer(layer).validate(s);}

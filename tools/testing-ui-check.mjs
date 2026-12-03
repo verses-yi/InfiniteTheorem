@@ -30,7 +30,7 @@ try{
  await page.getByLabel('Progression checkpoint').selectOption('fresh-proof');
  await page.getByRole('button',{name:'Load checkpoint'}).click();
  dev=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),devKey);
- assert.equal(dev.state.proofs,1);assert.deepEqual(dev.state.proof.upgrades,['buy-max']);
+ assert.equal(dev.state.proofs,1);assert.equal(dev.state.proof.buyMaxUnlocked,true);assert.deepEqual(dev.state.proof.upgrades,[]);
  assert.deepEqual((await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),playerKey)),player,'developer actions leave normal save data unchanged');
  await page.getByLabel('Checkpoint name').fill('Phone test');
  await page.getByRole('button',{name:'Save current state'}).click();
@@ -51,7 +51,7 @@ try{
  const exportEvent=page.waitForEvent('download');await page.getByRole('button',{name:'Export current'}).click();
  assert.equal((await exportEvent).suggestedFilename(),'infinite-theorem-testing-checkpoint.json');
  await page.getByLabel('Import testing checkpoint').setInputFiles({name:'Imported proof.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(dev))});
- assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).length,customKey),3);
+ await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).length===3,customKey);
  await page.getByLabel('Saved checkpoint').selectOption('Phone test copy');
  await page.getByRole('button',{name:'Delete selected'}).click();
  assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).length,customKey),2);
@@ -59,7 +59,7 @@ try{
  await page.getByRole('button',{name:'Load checkpoint'}).click();
  await page.getByRole('button',{name:'Advance 1 minute'}).click();
  dev=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),devKey);
- assert.equal(dev.state.time,60000);
+ assert(dev.state.time>=60000&&dev.state.time<61000,'manual simulation advances the requested minute with small real-time tick overhead');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'testing panel remains usable at phone width');
  await page.getByRole('button',{name:'Settings'}).click();
  await page.getByRole('button',{name:'Save testing session and return to normal game'}).click();

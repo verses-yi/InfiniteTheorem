@@ -2,6 +2,11 @@
 
 ## v0.02 — Proof (Pre-Alpha)
 
+- Implemented the 16-upgrade Proof progression, Maximum Product and weighted Optimization, Induction, Equivalence, Deduction, Insight, six gated Challenges, and the Algebra prestige endpoint.
+- Added proof identities and a 13-node theorem network with stated mathematical domains and labeled fictional synthesis milestones.
+- Updated Proof save migration to schema v6; old Proof upgrades and Challenge records are preserved in history while their superseded progression is reset.
+- Expanded isolated Developer Testing checkpoints for each Proof subsystem, Challenge, and Algebra readiness; regular production builds continue to exclude testing controls.
+- Documented the v1.0 internal Proof design mapping, including the initial final-Insight scaling assumption.
 - Added repeatable Expression-to-Proof prestige with first-prestige guarantee, cycle production bonus, and a Proof upgrade track.
 - Added manually activated Buy Max and per-producer automation with pause controls.
 - Added persistent Knowledge from Maximum Product, weighted optimization, guided equivalence/proof construction, six restricted Challenges, and the Algebra transition.

@@ -1,108 +1,110 @@
 # Infinite Theorem — v0.02 Proof Layer GGD
 
-**Public version:** Infinite Theorem v0.02 — Proof  
-**Status:** Pre-alpha; implemented rules below describe the current playtest build.  
-**Version policy:** The public version is held in `GAME_VERSION` in `engine/content.ts`. Save schema versions are independent. No automatic version increment is used.
+**Public game version:** v0.02 — Proof (Pre-Alpha)
+**Design revision:** Proof Layer Master Design v1.0 (internal design label only)
+**Status:** Playable implementation for human evaluation. Values marked as assumptions are initial balance choices, not validated fun targets.
+**Version policy:** `GAME_VERSION` in `engine/content.ts` is the single public version source. Save schema versioning is independent. The public version does not auto-increment.
 
-## Product goal
+## Goal and boundaries
 
-Proof extends the existing Expression idle-incremental game. Players generate Units, prestige Expression runs into Proofs, spend Proofs on persistent foundations, automate individual producers, and build mathematical results. Knowledge is a separate persistent resource earned from mathematical optimization. Completing restricted Challenges opens additional systems and ultimately Algebra eligibility.
+Proof extends the existing Expression incremental game. The player earns Proofs by resetting Expression, buys permanent upgrades, develops Optimization and Induction, researches equivalent forms and theorems, completes six restricted Challenges, then establishes one Algebra as a functional endpoint. This update does not implement the Algebra progression.
 
-The Celestial Mathematics interface and existing Expression controls remain the visual foundation. Proof sections use compact cards and are revealed through progression.
+The Celestial Mathematics interface, Expression gameplay, mobile layout, keyboard controls, automation, PWA support, and isolated Developer Testing remain in place.
 
-## Currencies and reset behavior
+## Currencies and reset hierarchy
 
-| Currency | Earned from | Spent on | Persistence |
-|---|---|---|---|
-| Units | Manual +1 and passive Expression production | Producers, discoveries, Expression upgrades, 25,000,000 prestige threshold | Reset at Expression prestige |
-| Proofs (P) | Expression prestige | Proof Upgrades and Algebra transition | Persists through Expression resets; clears at Algebra |
-| Knowledge (K) | Maximum Product after Mathematical Reasoning | Mathematical variable, capacity, and theorem upgrades | Persists through Expression resets; clears at Algebra |
-| Algebra | First completed Algebra transition | Reserved for a future layer | Current build only tracks the transition |
-
-The first prestige grants exactly 1 Proof. Later reward is `floor(sqrt(current Units / 25,000,000) × reward modifiers)`, with a minimum of one. Proofs earned during the current Algebra cycle provide `1 + 0.25 × cycle Proofs` passive Expression production. Spending Proofs does not lower the cycle bonus. Manual generation remains +1 Unit.
-
-Expression prestige clears Units, producers, Expression discoveries, amplification, and efficiency. Purchased Proof foundations apply after the reset. Algebra requires Challenge VI and 1,000 spendable Proofs; it clears active lower-layer progress and awards exactly one Algebra currency.
-
-## Proof Upgrades
-
-There are 35 configured general Proof upgrades. Upgrades appear as their requirements are met; prices below are the initial one-time Proof costs.
-
-| Group | Upgrade and cost | Effect / unlock |
+| Currency | Source and use | Reset |
 |---|---|---|
-| Foundations | Initial Foundation · 1; Constant Mastery · 1; Simplification · 2 | Start with 5 Units; Constant ×2; producer prices ×0.85 |
-| Access | Automation Discovery · 1; Mathematical Reasoning · 5 | Unlock per-producer automation; unlock Theorems and Knowledge |
-| Producer mastery | Linear Mastery · 2; Quadratic Mastery · 3 | Corresponding producer ×2 |
-| Foundations | Constant Foundation · 3; Linear Foundation · 5; Quadratic Foundation · 10; Factor Foundation · 15; Exponent Foundation · 25 | Start with 10 Constants, 5 Linears, 5 Quadratics, Factor 2, or unlock Exponent |
-| Automation | Auto Linear · 2; Auto Quadratic · 3; Auto Factor · 5; Auto Exponent · 8 | Unlock each producer's independent toggle |
-| Production | Enhanced Distribution · 5; Advanced Distribution · 12; Constant Mastery II · 20; Linear Mastery II · 25; Quadratic Mastery II · 30 | Improve Factor/producer output; gated by completed Challenges |
-| Knowledge | Knowledge Foundation · 8 | Knowledge generation ×1.5 |
-| Progression | Efficient Amplification · 35; Efficient Discovery · 25; Advanced Simplification · 40; Mathematical Optimization · 40; Exponential Mastery · 50; Unified Foundation · 60; Complete Simplification · 100 | Cost reduction, weighted system access, exponent improvement, or later-run foundations |
-| Cross-system | Theorem Mastery · 30; Mathematical Capacity · 40; Advanced Deduction · 75; Challenge Mastery · 80; Proof Reinforcement · 120; Final Reasoning · 200 | Improve math output/capacity/rewards; unlock final Challenge |
+| Units | Manual +1, passive Expression output; producer and discovery costs | Expression prestige |
+| Proofs (P) | Expression prestige; Proof upgrades and Algebra requirement | Expression persists; Algebra resets |
+| Knowledge (K) | Induction recurrence; identities, theorem research, and system upgrades | Expression persists; Algebra resets |
+| Insight (I) | Deduction discoveries; Insight upgrades and Algebra requirement | Expression persists; Algebra resets |
+| Algebra | First Algebra prestige; reserved for later layer | Retained as the endpoint currency |
 
-The first Proof automatically unlocks manual Buy Max. It is never activated by automation.
+The first Expression prestige always grants exactly 1 Proof and unlocks manual Buy Max. Later Proof rewards are `floor(max(1, (Units / 25,000,000)^p × M))`, capped at `1e100`, where `p=0.5` or `0.6` after Higher Proof. Passive production also has the specified cycle multiplier `(1 + cumulative Proofs earned this Algebra cycle)^0.2`, unaffected by spending. Expression prestige clears Expression resources and upgrades while preserving Proof systems. Algebra requires completed Challenge VI, Unified Reasoning, `1e100` spendable Proofs, and `1e50` spendable Insight; it awards exactly 1 Algebra and resets active Expression and Proof progression while retaining historical Proof totals and history.
 
-## Automation and Buy Max
+## The 16 Proof Upgrades
 
-Each unlocked automation toggle attempts one matching producer purchase per second. At each cycle, the engine prioritizes enabled producers by actual marginal Units/sec per Unit cost, recalculating after each producer purchase. A producer can be purchased at most once in a cycle. Purchases use the same `preview` and `buy` engine paths as the manual button. The master pause, affordability, discovery, and Challenge restrictions apply.
+Costs and effects are centralized in `engine/proof-config.ts`.
 
-Buy Max is a manually activated Production-page action (`M`). It repeatedly chooses the affordable, unlocked producer with the greatest actual marginal production per cost and uses normal purchases, with deterministic tie-breaking and a 1,000-purchase safety bound. It cannot purchase upgrades, discoveries, or prestige.
+| # | Upgrade | Cost | Unlock or effect |
+|---:|---|---:|---|
+| 1 | Proof Resonance | 1 P | Production × `5 × (1 + unspent P)^0.25` |
+| 2 | Producer Synergy | 1 P | Production × `2 × (1 + (C+L+Q)/10)^0.8` |
+| 3 | Amplified Reasoning | 5 P | Producer amplification improves from ×1.5 to ×2; requires 1 and 2 |
+| 4 | Simplification | 10 P | Producer prices ×0.5 and gentler price growth |
+| 5 | Automation | 25 P | Opens individual producer autobuyers |
+| 6 | Collective Growth | 100 P | Production × `[(1+C)(1+L)(1+Q)]^0.4` |
+| 7 | Distribution Synergy | 250 P | Effective Factor is strengthened by C+L+Q |
+| 8 | Conservation | 1,000 P | Normal producer purchases no longer spend Units |
+| 9 | Optimization | 2,500 P | Unlocks Maximum Product and Optimization systems |
+| 10 | Induction | 1e6 P | Requires Weighted Optimization and effective output ≥1e5 |
+| 11 | Equivalence | 1e12 P | Requires depth 15 and Challenge II |
+| 12 | Deduction | 1e20 P | Requires all eight identities and Challenge III |
+| 13 | Theorem Resonance | 1e30 P | Doubles the bonus above 1 from theorem effects; Challenge II |
+| 14 | Higher Proof | 1e40 P | Proof reward exponent becomes 0.6; Challenge III |
+| 15 | Mathematical Unity | 1e60 P | Adds controlled cross-system bonuses; Challenge IV |
+| 16 | Absolute Proof | 1e80 P | Proof reward multiplier ×`10^(completed Challenges)`; Challenge V |
 
-## Theorems and Knowledge
+Upgrades 1 and 2 can be purchased in either order; both are required for #3. Other upgrades are sequential within the first twelve; #10–12 also have their explicit subsystem and Challenge gates. Challenge-gated upgrades 13–16 are shown as progression allows.
 
-### Maximum Product
+## Automation and Optimization
 
-After Mathematical Reasoning, allocate an integer `a` from `0` to sum `S`, with `b = S − a`. Initially `S = 10`. Product `a × b` drives Knowledge at `Product / 100 K/s`. Expression passive production receives `1 + sqrt(effective Product) / 10`, before the Proof-cycle multiplier. Equal values maximize the product for a fixed sum. Strengthen-a/b upgrades improve their effective values by 25% per level; capacity increases S by 5.
+Automation attempts at most one ordinary producer purchase per purchased and enabled producer, per second. The engine ranks eligible producers by actual marginal Units/sec per cost, recalculates after each purchase, and uses normal purchase validation. The manual Buy Max remains a separate player action; neither feature buys upgrades or unlocks.
 
-### Weighted Optimization
+Maximum Product uses integer allocation `a+b=S` and `O=ab`, with starting capacity `S=10` and allocation 5. Initial bonuses are:
 
-Challenge II unlocks the weighted system. It maximizes `a^m × b^n` under `a + b = S`. The continuous optimum is `a = S·m/(m+n)` and `b = S·n/(m+n)`; displayed output is kept separate from the Proof reward modifier `1 + log10(1 + output)/100`. Knowledge upgrades increase capacity or m/n by 0.25.
+- `O_effective = O × 1.5^StrengthA × 1.5^StrengthB × 2^ProductMastery × 5^ChallengeI`
+- Expression production multiplier: `(1 + O_effective)^0.5`
+- Proof reward multiplier: `(1 + O_effective)^0.15`
 
-### Equivalence and proof construction
+The variable-strength and mastery modifiers are applied after choosing the mathematical optimum. Weighted Optimization changes the objective to `a^m × b^n`, with continuous optimal allocation `a=S·m/(m+n)` rounded to the nearest integer for play. Capacity, strength, mastery, exponents, and auto-allocation use the costs and gates in `proof-config.ts` and `proof.ts`.
 
-The workspace validates ordered, curated transformation chains, rather than accepting free-form claims. AM–GM proof:
+## Induction and Knowledge
 
-1. `(a − b)² ≥ 0`
-2. `a² − 2ab + b² ≥ 0`
-3. `(a + b)² ≥ 4ab`
-4. `ab ≤ ((a + b)/2)²`
+Knowledge is produced from `I₀=B`, `Iₙ₊₁=G·Iₙ`, with `K/s=B·G^D·M`. Initial values are `B=1`, `G=2`, depth `D=1`, so starting output is 2 K/s. Depth above 20 uses `20+sqrt(D−20)`; Extended Depth raises that threshold to 40. Fractional effective depth uses logarithmic interpolation. Strong Induction changes the recurrence to `Iₙ₊₁=G·Iₙ+Iₙ₋₁`, initialized with `I₀=B`, `I₁=BG`.
 
-Difference of Squares:
+Repeatable Knowledge upgrades improve base strength, growth, depth, generation, Optimization coupling, Proof rewards, and effective depth. Automatic Extension attempts one depth purchase each second when affordable. Costs and assumed softcaps are centralized in the engine.
 
-1. `(a + b)(a − b)`
-2. `a² − ab + ab − b²`
-3. `a² − b²`
+## Equivalence and Deduction
 
-Valid completion records the discovery and gives 25 K once. Challenge I requires the AM–GM result. Challenge II unlocks weighted optimization. The workspace stores progress separately per proof.
+Equivalence contains eight purchasable identities: Commutative, Associative, Distributive, Product of Powers, Power of a Power, Square of a Binomial, Difference of Squares, and Completing the Square. Their initial costs are `1e3`, `5e3`, `2e4`, `1e5`, `5e5`, `2e6`, `1e7`, and `5e7 K`, respectively. Six free-to-switch configurations have representative mathematically valid expressions and system-specific mastery bonuses; the game does not claim arbitrary polynomials factor into each sample form.
 
-### Theorem Knowledge upgrades
+Deduction uses a directed 13-node network. Formal identities state domains and assumptions. Mathematical Synthesis I/II and Mathematical Unification are labeled fictional gameplay milestones. Each discovery contributes to Insight:
 
-Knowledge upgrades are repeatable with escalating costs. Maximum Product upgrades: Constraint Expansion (10 K ×1.8), Strengthen a (15 K ×1.8), Strengthen b (15 K ×1.8), Knowledge Amplification (15 K ×2), Product Mastery (25 K ×2.2). Weighted Capacity (40 K ×2), Exponent m/n (30 K ×2 each), and additional theorem upgrades affect equivalence, distribution, exponent reasoning, proof reward, theorem generation, challenge reward, and deduction bonuses. All use the shared K balance.
+`Insight/s = (2^T − 1) × (1 + K)^0.1 × M`
 
-## Challenges and progression
+where `T` is the number of discovered nodes. `M` contains logical, theorem, and identity bonuses. Before Unified Reasoning, Insight storage is capped at `1e49`.
 
-Challenges have no shop. Entry snapshots the current Expression run and starts a fresh restricted run; abandon or complete restores the snapshot. Completion requires reaching the target and can award each record once. Prestige is disabled during an active Challenge. The list unlocks after Mathematical Reasoning; Challenge I also requires the AM–GM proof. Challenge II opens Weighted Optimization; completing Challenge VI opens Algebra eligibility.
+**Initial balancing assumption for the underspecified final scaling:** after Unified Reasoning, `M` gains `2 × (1 + K)^0.4`. Combined with the base formula, high Knowledge meaningfully advances the specified `1e50` Algebra requirement. This coefficient is defined as `unifiedInsightExponent` in `engine/proof-config.ts` and should be judged in playtesting.
 
-| Challenge | Restrictions | Target | Permanent reward |
-|---|---|---:|---|
-| I — Pure Constant | Constants only | 100,000 Units | Knowledge generation ×1.25 |
-| II — First Degree | Constants and Linears only | 1,000,000 Units | Linear production ×1.5 |
-| III — Undistributed | Factor and Exponent unavailable | 10,000,000 Units | Factor production ×1.5 |
-| IV — Unamplified | Expression amplification disabled | 25,000,000 Units | Producer amplification ×1.25 |
-| V — Limited Growth | Exponent unavailable / held at base | 100,000,000 Units | Exponent effectiveness +0.05 |
-| VI — Final Proof | Factor, Exponent, and amplification disabled | 1,000,000,000 Units | Proof reward ×1.25 and Algebra eligibility |
+## Challenges and unlock order
 
-Progression outline: first Proof → Proof Upgrades and Buy Max → Mathematical Reasoning → Knowledge and Theorems → valid AM–GM chain → Challenge I and stronger upgrades → Challenge II and Weighted Optimization → later Challenges and upgrades → Difference of Squares / theorem reinforcement → Challenge V and Final Reasoning → Challenge VI → 1,000 spendable Proofs → Algebra transition.
+Each Challenge snapshots the current Expression run, resets the temporary Expression run, applies its producer or upgrade restrictions, and restores the snapshot on completion or abandonment. Proof-layer progression remains. Targets are initial design values and need human pacing feedback.
 
-## Save, offline, and developer tools
+| Challenge | Requirement | Restriction | Target | Reward |
+|---|---|---|---:|---|
+| I — The Constant | Optimization and `O_effective ≥1e3` | Constant only | 1e7 Units | Automatic Allocation; Optimization ×5 |
+| II — Linear Limitation | Induction depth 10 and Challenge I | Constant and Linear | 1e12 Units | Strong Induction; Equivalence progression |
+| III — Without Distribution | All eight identities and Challenge II | No Factor or Exponent | 1e20 Units | Equivalence mastery bonuses ×3 |
+| IV — Unamplified | AM–GM, Induction Principle, Challenge III | No Expression amplification | 1e35 Units | Advanced Reasoning and theorem research |
+| V — Restricted Growth | Synthesis I/II and Challenge IV | Exponent fixed at 1; selected exponential bonuses disabled | 1e60 Units | Mathematical Unification |
+| VI — The Final Proof | Unification, Challenge V, all 16 upgrades | Exponent fixed at 1; amplification and Conservation disabled; selected bonuses reduced | 1e100 Units | Unified Reasoning, Insight cap removal and final scaling |
 
-Save schema v5 adds Proof ledgers, Knowledge allocations and upgrades, theorem discoveries and proof workspaces, automation settings, Challenge records/snapshot, and Algebra state. Schema v4 Expression saves migrate into v5 while preserving their Expression state and earned Proofs. Older unsupported saves remain preserved in the legacy backup flow. Public game version does not affect the save schema.
+Full intended sequence: first Proof → upgrades and automation → Optimization → Challenge I → Weighted Optimization → Induction → Challenge II → Equivalence identities → Challenge III → Deduction and Insight → Challenge IV → Synthesis I/II → Challenge V → Unification and upgrade 16 → Challenge VI → Unified Reasoning → final Proof and Insight thresholds → Algebra.
 
-Knowledge advances in the shared `advance` engine path. The controller applies automation cycles at one-second game-time boundaries, including offline time up to the existing 24-hour cap. Offline progress never clicks, purchases upgrades, or prestiges.
+## Save, testing and compatibility
 
-Developer mode uses isolated saves. Its controls can seed resources and progression for focused testing; they do not alter the normal player save.
+Public version v0.02 is independent from save schema v6. Schema v4/v5 migration keeps Expression state, earned Proof totals, Knowledge, automation settings, and history; the superseded Proof upgrades and Challenge completions are archived in Proof history because their meanings and gates changed. Schema v1–v3/older Expression formats remain handled by the legacy backup path.
 
-## Acceptance and balancing notes
+Developer Testing builds use a separate storage key and an isolated Developer flag. Testing saves cannot be imported as normal saves. The data-driven registry includes Expression checkpoints, Fresh/Early Proof, Automation, Maximum Product, Weighted Optimization, Induction, Equivalence, Deduction, each active Challenge, Mid/Late Proof, Final Challenge, and Ready for Algebra. Checkpoints construct progression through ordinary purchase, theorem, Challenge, and prestige functions, with fixture currency added only to get past economy waits. Custom saves and time simulation remain in the testing build.
 
-The core engine tests cover first and repeat prestige, upgrades, foundations, Buy Max, automation, Knowledge effects, proof-chain validation, Challenge restriction/restoration/reward uniqueness, Algebra eligibility, and save migration. Browser smoke checks cover the existing Expression flow and deployed app shell. Full human balance and end-to-end active/semi-idle completion timing still require playtesting. Initial economy targets and modeled times are not observations about real players.
+## Open playtest questions
 
-Meaningful balancing changes are documented in `CHANGELOG.md`. Public version changes only with explicit approval.
+- Are the `1e35`, `1e60`, `1e100` Challenge targets reachable at an acceptable pace under ordinary play?
+- Is the Induction depth/effective Knowledge curve rewarding without forcing excessive waiting?
+- Does the final Insight scaling feel understandable after Challenge VI?
+- Do configuration bonuses create meaningful reasons to switch forms?
+- Are the six Challenge restrictions distinct and readable on mobile?
+
+The automated simulation and checkpoint tests establish implementation consistency and gate reachability only. They do not establish that the progression is enjoyable or well paced.

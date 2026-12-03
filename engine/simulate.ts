@@ -5,9 +5,9 @@ import {advance,amount,buy,click,derived,fresh,preview,price} from './game.ts';
 import type {Preview} from './game.ts';
 import {units} from './game.ts';
 
-type StrategyId='efficient-active'|'casual-active'|'producer-focused'|'upgrade-focused'|'semi-idle'|'discovery-focused';
-type Strategy={id:StrategyId;label:string;actionIntervalMs:number;mode:'continuous'|'burst';burstPeriodMs?:number;burstWindowMs?:number;notes:string};
-const strategies:Strategy[]=[
+export type StrategyId='efficient-active'|'casual-active'|'producer-focused'|'upgrade-focused'|'semi-idle'|'discovery-focused';
+export type Strategy={id:StrategyId;label:string;actionIntervalMs:number;mode:'continuous'|'burst';burstPeriodMs?:number;burstWindowMs?:number;notes:string};
+export const strategies:Strategy[]=[
   {id:'efficient-active',label:'Highly efficient active',actionIntervalMs:450,mode:'continuous',notes:'About 2.2 purchase-key presses/sec; prefers production payback and strong rate gains.'},
   {id:'casual-active',label:'Casual active',actionIntervalMs:850,mode:'continuous',notes:'About 1.2 purchase-key presses/sec; favors visible gains and a stable mixed purchase order.'},
   {id:'producer-focused',label:'Producer focused',actionIntervalMs:650,mode:'continuous',notes:'About 1.5 purchase-key presses/sec; favors producers, occasionally buys cost or production upgrades.'},
@@ -18,7 +18,7 @@ const strategies:Strategy[]=[
 const MAX_MS=12*60*60*1000;
 const CLICK_INTERVAL_MS=250; // Five quick opening clicks at 4 presses/sec.
 const round=(n:number,digits=2)=>Number.isFinite(n)?Number(n.toFixed(digits)):null;
-function predictionCopy(s:ReturnType<typeof fresh>){return {...s,owned:{...s.owned},purchases:{...s.purchases},discoveries:new Set(s.discoveries),amplifications:{...s.amplifications},doublings:new Set(s.doublings),efficiencies:{...s.efficiencies},events:[] as typeof s.events};}
+function predictionCopy(s:ReturnType<typeof fresh>){return {...s,proof:{...s.proof,upgrades:[...s.proof.upgrades],automation:{...s.proof.automation},knowledgeUpgrades:{...s.proof.knowledgeUpgrades},discoveries:[...s.proof.discoveries],workspace:[...s.proof.workspace],workspaces:Object.fromEntries(Object.entries(s.proof.workspaces).map(([key,value])=>[key,[...value]])),completedProofs:[...s.proof.completedProofs],history:[...s.proof.history],challenges:[...s.proof.challenges],challenge:s.proof.challenge?{...s.proof.challenge}:null},owned:{...s.owned},purchases:{...s.purchases},discoveries:new Set(s.discoveries),amplifications:{...s.amplifications},doublings:new Set(s.doublings),efficiencies:{...s.efficiencies},events:[] as typeof s.events};}
 
 type Candidate={id:Preview['id'];kind:'producer'|'discovery'|'amplification'|'doubling'|'efficiency'|'proof';cost:bigint;affordable:boolean;deltaRate:number;futureSavings:number;payback:number;relativeGain:number;meaningful:boolean;score:number};
 function classify(id:Preview['id']):Candidate['kind']{
@@ -31,7 +31,7 @@ function classify(id:Preview['id']):Candidate['kind']{
 }
 function allIds():Preview['id'][]{return [...producerIds,...discoveryIds,...amplificationIds,...(config.legacyUpgrades?doublingIds:[]),...efficiencyIds,'proof'];}
 function safePreview(s:ReturnType<typeof fresh>,id:Preview['id']){try{return preview(s,id);}catch(error){if(error instanceof RangeError)return {id,count:0,cost:0n,revision:s.revision};throw error;}}
-function candidates(s:ReturnType<typeof fresh>,strategy:Strategy):Candidate[]{
+export function candidates(s:ReturnType<typeof fresh>,strategy:Strategy):Candidate[]{
   const rate=derived(s).rate;
   return allIds().flatMap(id=>{
     const p=safePreview(s,id);if(!p.cost)return [];
@@ -58,7 +58,7 @@ function candidates(s:ReturnType<typeof fresh>,strategy:Strategy):Candidate[]{
     return [{id,kind,cost:p.cost,affordable:p.count===1,deltaRate,futureSavings,payback,relativeGain,meaningful,score}];
   });
 }
-function chooseAction(available:Candidate[],strategy:Strategy,s:ReturnType<typeof fresh>){
+export function chooseAction(available:Candidate[],strategy:Strategy,s:ReturnType<typeof fresh>){
   const score=(items:Candidate[])=>items.sort((a,b)=>b.score-a.score||Number(a.cost-b.cost))[0];
   const discoveries=available.filter(item=>item.kind==='discovery');
   if(strategy.id==='discovery-focused'&&discoveries.length)return score(discoveries);
