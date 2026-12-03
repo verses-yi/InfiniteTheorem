@@ -5,6 +5,7 @@ import type {AlgebraUpgradeId} from './algebra-config.ts';
 import {buyGeometryUpgrade,claimGeometryCapstone,claimGeometryStudy,toggleGeometryCell,validateGeometrySession} from './geometry.ts';
 import {advanceSeriesPlanStep,buySeriesUpgrade,commitSeriesWindow,setSeriesHorizon,setSeriesRecipe,validateSeriesSession} from './series.ts';
 import {SERIES_CONFIG} from './series-config.ts';
+import {configureLinearMatrix,runLinearPlan,selectLinearAdapter,validateLinearSession,buyLinearUpgrade} from './linear-algebra.ts';
 import {buyIdentity,buyProofUpgrade,buySystemUpgrade,canPrestigeAlgebra,challengeRequirements,challengeSpecs,completeChallenge,deductionSpecs,discoverTheorem,earnAlgebra,identitySpecs,optimizationEffectiveOutput,proofUpgrades,startChallenge,systemUpgradeCost,knowledgeCost,buyKnowledge} from './proof.ts';
 
 export type TestingLayerId=string;
@@ -129,6 +130,17 @@ const seriesCheckpoints:TestingCheckpoint[]=[
 ];
 const validateSeriesLayer=(s:State)=>s.config===config.id&&s.geometrySession.seriesReady&&validateSeriesSession(s.seriesSession)&&Number.isFinite(derived(s).rate);
 registerTestingLayer({id:'series',name:'Series',currencies:['Marks'],systems:['arithmetic','geometric-growth','geometric-decay','forecast-ledger','recovery-reserve'],controls:['recipe selection','horizon planning','forecast','window commitment','discrete steps','recovery','time simulation','custom checkpoints'],fresh:()=>seriesCheckpoint('fresh-series'),stages:{fresh:'fresh-series',early:'burst-complete',mid:'series-ready',late:'forecast-six',prePrestige:'series-ready'},checkpoints:seriesCheckpoints,validate:validateSeriesLayer});
+
+function linearAlgebraCheckpoint(id:string){const s=seriesCheckpoint('series-ready'),x=s.linearAlgebraSession;if(id==='fresh-linear')return s;if(id==='intro-focus'){configureLinearMatrix(x,[4,0,4,0]);runLinearPlan(x);return s;}if(id==='bottleneck'){configureLinearMatrix(x,[4,0,4,0]);runLinearPlan(x);configureLinearMatrix(x,[2,2,2,2]);runLinearPlan(x);return s;}if(id==='capstone'){configureLinearMatrix(x,[4,0,4,0]);runLinearPlan(x);configureLinearMatrix(x,[2,2,2,2]);runLinearPlan(x);return s;}throw new Error(`Unknown Linear Algebra checkpoint ${id}`);}
+const linearCheckpoints:TestingCheckpoint[]=[
+ {id:'fresh-linear',name:'Fresh Linear Algebra · route streams',summary:'Series is complete; six charge and a four-point-per-source routing matrix are ready.',create:()=>linearAlgebraCheckpoint('fresh-linear')},
+ {id:'intro-focus',name:'Focused route · North surge',summary:'North is concentrated using one valid splitter transform.',create:()=>linearAlgebraCheckpoint('intro-focus')},
+ {id:'bottleneck',name:'Bottleneck · meet both ports',summary:'A deliberately uneven route shows the two-port bottleneck.',create:()=>linearAlgebraCheckpoint('bottleneck')},
+ {id:'capstone',name:'Capstone · Unification ready',summary:'Focused and balanced routing receipts are saved for the Unification preview.',create:()=>linearAlgebraCheckpoint('capstone')},
+];
+const validateLinearLayer=(s:State)=>s.config===config.id&&s.seriesSession.linearAlgebraReady&&validateLinearSession(s.linearAlgebraSession)&&Number.isFinite(derived(s).rate);
+registerTestingLayer({id:'linear-algebra',name:'Linear Algebra',currencies:['Charge'],systems:['two-port-routing','series-adapters','wide-manifold'],controls:['allocation matrix','source adapter','preview calculation','routing action','upgrades','time simulation','custom checkpoints'],fresh:()=>linearAlgebraCheckpoint('fresh-linear'),stages:{fresh:'fresh-linear',early:'intro-focus',mid:'bottleneck',late:'capstone',prePrestige:'capstone'},checkpoints:linearCheckpoints,validate:validateLinearLayer});
+
 export function getTestingLayer(id:TestingLayerId){const found=testingLayers.find(x=>x.id===id);if(!found)throw new Error(`Testing layer is not registered: ${id}`);return found;}
 export function createTestingCheckpoint(layer:TestingLayerId,id:string){const def=getTestingLayer(layer),point=def.checkpoints.find(x=>x.id===id);if(!point)throw new Error(`Unknown ${def.name} checkpoint: ${id}`);const s=point.create();if(!def.validate(s))throw new Error(`Generated checkpoint failed ${def.name} validation: ${point.name}`);return s;}
 export function validateTestingState(layer:TestingLayerId,s:State){return getTestingLayer(layer).validate(s);}
