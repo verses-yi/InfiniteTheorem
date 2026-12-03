@@ -4,11 +4,12 @@ import type {State} from '../engine/game.ts';
 import {PROOF_CONFIG} from '../engine/proof-config.ts';
 import {configurationNames,proofUpgrades} from '../engine/proof.ts';
 import {migrateAlgebraSession,validateAlgebraSession} from '../engine/algebra.ts';
+import {freshGeometrySession,validateGeometrySession} from '../engine/geometry.ts';
 
 export type Settings={notation:'compact'|'standard'|'scientific';reducedMotion:boolean};
 export const defaults:Settings={notation:'compact',reducedMotion:false};
 export const newGame=()=>fresh();
-export function encode(state:State,settings:Settings,started:boolean,developer=false,statistics={activeMs:0,offlineMs:0,clicks:0}){return JSON.stringify({version:8,configuration:config.id,started,settings,developer,statistics,state:{...state,balance:String(state.balance),lifetime:String(state.lifetime),discoveries:[...state.discoveries],doublings:[...state.doublings]}});}
+export function encode(state:State,settings:Settings,started:boolean,developer=false,statistics={activeMs:0,offlineMs:0,clicks:0}){return JSON.stringify({version:9,configuration:config.id,started,settings,developer,statistics,state:{...state,balance:String(state.balance),lifetime:String(state.lifetime),discoveries:[...state.discoveries],doublings:[...state.doublings]}});}
 const integer=(n:unknown,min=0,max=1e300):n is number=>typeof n==='number'&&Number.isFinite(n)&&Number.isInteger(n)&&n>=min&&n<=max;
 const ledger=(n:unknown)=>{if(typeof n!=='string'||!/^(0|[1-9]\d{0,199})$/.test(n))throw new Error('Invalid Units ledger');return BigInt(n);};
 const knownUpgradeIds=new Set<string>(proofUpgrades.map(x=>x.id));
@@ -39,9 +40,12 @@ function hydrateV6(s:any):State{
 }
 export function decode(raw:string,developer=false){
  const data=JSON.parse(raw);if(data?.version===1||data?.version===2||data?.version===3||data?.configuration==='expression-v3')throw new Error('This older Expression save was preserved as a backup. Start a fresh run for the updated playtest configuration.');
- if(![4,5,6,7,8].includes(data?.version)||data.configuration!==config.id)throw new Error('Unsupported save version or configuration');if(data.developer&&!developer)throw new Error('Developer saves must stay in Developer Mode');const s=data.state;if(!s||typeof data.started!=='boolean')throw new Error('Invalid game state');const state=data.version>=6?hydrateV6(s):migrateLegacy(s,data.version);if(data.version<8)state.algebraSession=migrateAlgebraSession(state.algebraSession);
+ if(![4,5,6,7,8,9].includes(data?.version)||data.configuration!==config.id)throw new Error('Unsupported save version or configuration');if(data.developer&&!developer)throw new Error('Developer saves must stay in Developer Mode');const s=data.state;if(!s||typeof data.started!=='boolean')throw new Error('Invalid game state');const state=data.version>=6?hydrateV6(s):migrateLegacy(s,data.version);if(data.version<8)state.algebraSession=migrateAlgebraSession(state.algebraSession);if(data.version<9)state.geometrySession=freshGeometrySession();
  if(!validateAlgebraSession(state.algebraSession))throw new Error('Invalid Algebra session');
+ if(!validateGeometrySession(state.geometrySession))throw new Error('Invalid Geometry session');
  if(state.algebraSession.geometryReady&&state.proof.algebra<=0)throw new Error('Geometry readiness requires an earned Algebra prestige.');
+ if(state.geometrySession.affinity&&!state.algebraSession.solved.includes(state.geometrySession.affinity))throw new Error('Geometry affinity requires its solved Algebra engine.');
+ if(!state.algebraSession.geometryReady&&(state.geometrySession.tesserae>0||state.geometrySession.upgrades.length||state.geometrySession.affinity||state.geometrySession.cells.join(',')!==freshGeometrySession().cells.join(',')||state.geometrySession.areaStudyClaimed||state.geometrySession.boundaryStudyClaimed||state.geometrySession.capstoneClaimed||state.geometrySession.atlasStudyClaimed||state.geometrySession.seriesReady))throw new Error('Geometry progress requires the Algebra chapter capstone.');
  if(state.balance<0n||state.lifetime<state.balance||!integer(state.proofs,0,1e100)||state.proofUnlocked!==state.proofAwarded||(state.proofAwarded&&state.proof.lifetimeEarned<1))throw new Error('Inconsistent progression');if(!producerIds.slice(0,3).every(id=>state.purchases[id]===state.owned[id])||state.purchases.factor!==state.owned.factor-1||state.purchases.exponent!==state.owned.exponent-1)throw new Error('Inconsistent producer ownership');
  const settings=data.settings;if(!settings||!['compact','standard','scientific'].includes(settings.notation)||typeof settings.reducedMotion!=='boolean')throw new Error('Invalid settings');derived(state);return {state,settings:settings as Settings,started:data.started,statistics:data.statistics??{activeMs:0,offlineMs:0,clicks:0}};
 }

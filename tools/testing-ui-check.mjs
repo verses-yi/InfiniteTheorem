@@ -59,7 +59,7 @@ try{
  await page.getByRole('button',{name:/Claim interpretation/}).click();await page.getByRole('button',{name:'Complete Algebra · prepare Geometry'}).click();
  dev=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),devKey);assert(dev.state.algebraSession.mastery>=20);assert.equal(dev.state.algebraSession.geometryReady,true);
  const beforeReload=dev.state.algebraSession.solutions;
- await page.reload();await page.getByRole('heading',{name:'Balance and transform'}).waitFor();
+ await page.reload();await page.getByRole('heading',{name:'Shape the connected region'}).waitFor();
  dev=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),devKey);
  assert(dev.state.algebraSession.solutions>=beforeReload);assert.equal(dev.state.algebraSession.deriveActions,1);assert.deepEqual(dev.state.algebraSession.claimed,['balance-one','balance-two'],'refresh does not repeat solve claims');assert.equal(dev.state.algebraSession.geometryReady,true,'chapter completion survives reload');
  assert.equal(await page.locator('html').evaluate(el=>document.documentElement.scrollWidth<=innerWidth),true,'Algebra stays within phone width');
@@ -69,7 +69,26 @@ try{
  dev=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),devKey);assert.deepEqual(dev.state.algebraSession.solved,['balance-one']);assert.equal(dev.state.algebraSession.equipped[0],'balance-one');
  await page.getByLabel('Progression checkpoint').selectOption('first-upgrade');await page.getByRole('button',{name:'Load checkpoint'}).click();
  dev=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),devKey);assert(dev.state.algebraSession.upgrades.includes('lemma-network'));assert.equal(dev.state.algebraSession.solutions,0);
+ await page.getByLabel('Layer').selectOption('geometry');await page.getByLabel('Progression checkpoint').selectOption('fresh-geometry');await page.getByRole('button',{name:'Load checkpoint'}).click();
+ dev=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),devKey);assert.deepEqual(dev.state.geometrySession.cells,[3,4]);assert.equal(dev.state.algebraSession.geometryReady,true);
+ await page.getByRole('button',{name:'Developer',exact:true}).click();await page.getByRole('heading',{name:'Shape the connected region'}).waitFor();
+ const thirdTile=page.getByRole('button',{name:'Tile row 2, column 3, empty'});await thirdTile.scrollIntoViewIfNeeded();const tileBox=await thirdTile.boundingBox();await page.touchscreen.tap(tileBox.x+tileBox.width/2,tileBox.y+tileBox.height/2);
+ await page.getByRole('button',{name:'Tile row 2, column 3, occupied'}).waitFor();
+ dev=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),devKey);assert.deepEqual(dev.state.geometrySession.cells,[3,4,5]);
+ assert.match(await page.locator('.metrics').innerText(),/3\s+occupied tiles[\s\S]*8\s+exposed unit sides/);
+ const areaAffinity=page.getByRole('button',{name:/Balance · Compact Area/});await areaAffinity.focus();await areaAffinity.press('Enter');
+ await page.getByRole('button',{name:'Record · +6 Tesserae'}).first().click();await page.getByRole('button',{name:'Record · +6 Tesserae'}).click();
+ await page.getByRole('button',{name:'Expand · 12 Tesserae'}).click();
+ await page.getByRole('button',{name:'Tile row 1, column 2, empty'}).click();await page.getByRole('button',{name:'Record both goals · unlock Series'}).click();
+ dev=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),devKey);assert.equal(dev.state.geometrySession.seriesReady,true);assert.equal(dev.state.geometrySession.capstoneClaimed,true);assert.equal(dev.state.geometrySession.areaStudyClaimed,true);assert.equal(dev.state.geometrySession.boundaryStudyClaimed,true);assert(dev.state.geometrySession.tesserae>=16);assert.match(await page.getByText(/Saved as unlocked, but not playable in this build/).innerText(),/not playable/);
+ await page.getByRole('button',{name:'Expand · 16 Tesserae'}).click();await page.getByRole('button',{name:'Reset board'}).click();
+ await page.getByRole('button',{name:'Tile row 1, column 2, empty'}).click();await page.getByRole('button',{name:'Tile row 2, column 3, empty'}).click();await page.getByRole('button',{name:'Tile row 3, column 2, empty'}).click();
+ await page.getByRole('button',{name:'Record Atlas Study · +12 Tesserae'}).click();
+ dev=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),devKey);assert.equal(dev.state.geometrySession.atlasStudyClaimed,true);assert.equal(dev.state.geometrySession.seriesReady,true);assert.equal(dev.state.geometrySession.cells.length,5);
+ await page.reload();await page.getByRole('heading',{name:'Shape the connected region'}).waitFor();dev=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),devKey);assert.equal(dev.state.geometrySession.seriesReady,true);assert.equal(dev.state.geometrySession.atlasStudyClaimed,true);
+ assert.equal(await page.locator('html').evaluate(el=>document.documentElement.scrollWidth<=innerWidth),true,'Geometry stays within phone width');
  assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),playerKey),player,'Algebra Developer Testing leaves the normal save untouched');
+ await page.getByRole('button',{name:'Developer',exact:true}).click();
  await page.getByLabel('Checkpoint name').fill('Phone test');
  await page.getByRole('button',{name:'Save current state'}).click();
  const customKey='infinite-theorem:expression:developer-testing:custom:initial-playtest';
@@ -107,5 +126,5 @@ try{
  assert.deepEqual(stable(restored),stable(player),'testing leaves normal save economy and progression unchanged; only offline time advances');
  assert.equal(errors.length,0,errors.join('\n'));
  await context.close();
- console.log('Developer Testing UI checks passed: mobile Algebra solving/refresh/checkpoints, isolated saves, Proof checkpoints, custom saves, time simulation and return to normal play.');
+ console.log('Developer Testing UI checks passed: mobile Algebra and Geometry controls/checkpoints, orthogonal layout completion, Series unlock, atlas study, save/reload, isolated normal save, Proof and custom-checkpoint controls.');
 }finally{if(browser)await browser.close();await server.close();}
