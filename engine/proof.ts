@@ -94,6 +94,34 @@ function systemCurrency(s:State,currency:'P'|'K'|'I'){return currency==='P'?s.pr
 export function canBuySystemUpgrade(s:State,id:string){const spec=systemUpgrades.find(x=>x.id===id);if(!spec)return false;if(id!=='weighted'&&id!=='capacity'&&id!=='strengthA'&&id!=='strengthB'&&id!=='mastery'&&id!=='m'&&id!=='n'&&id!=='optimizationProof'&&id!=='automaticAllocation'&&id!=='constraintReinforcement'&&!has(s,'induction')&&spec.currency==='K')return false;if(spec.currency==='P'&&!has(s,'optimization'))return false;if(spec.currency==='I'&&!has(s,'deduction'))return false;if(!systemGate(s,spec.gate)||systemCurrency(s,spec.currency)<systemUpgradeCost(s,id))return false;if(spec.once&&systemLevel(s,id)>0)return false;return true;}
 export function buySystemUpgrade(s:State,id:string){const spec=systemUpgrades.find(x=>x.id===id);if(!spec||!canBuySystemUpgrade(s,id))return false;const cost=systemUpgradeCost(s,id);if(spec.currency==='P'){s.proofs-=cost;s.proof.spent+=cost;}else if(spec.currency==='K')s.proof.knowledge-=cost;else s.proof.insight-=cost;
  if(id==='weighted')pushUnique(s.proof.discoveries,'weighted');else if(id==='automaticAllocation')s.proof.optimizationAutoAllocation=true;else if(id==='constraintReinforcement'){const level=systemLevel(s,id);s.proof.knowledgeUpgrades.constraintReinforcement=level+1;s.proof.sum=Math.floor(s.proof.sum*1.5);s.proof.weightedSum=Math.floor(s.proof.weightedSum*1.5);}else if(id==='strongInduction')s.proof.induction.strong=true;else if(id==='extendedDepth')s.proof.induction.extended=true;else if(id==='automaticExtension')s.proof.knowledgeUpgrades.automaticExtension=1;else if(id==='advancedReasoning')s.proof.deduction.upgrades.advanced=1;else if(id==='unifiedReasoning')s.proof.deduction.upgrades.unified=1;else if(id==='capacity'){s.proof.sum+=5;s.proof.weightedSum+=5;s.proof.knowledgeUpgrades.capacity=(s.proof.knowledgeUpgrades.capacity??0)+1;}else if(id==='m'||id==='n'){s.proof[id]+=.25;s.proof.knowledgeUpgrades[id]=(s.proof.knowledgeUpgrades[id]??0)+1;}else s.proof.knowledgeUpgrades[id]=(s.proof.knowledgeUpgrades[id]??0)+1;s.revision++;return true;}
+export const BULK_UPGRADE_LIMIT=200;
+const bulkOptimizationIds=new Set(['capacity','strengthA','strengthB','mastery','m','n','optimizationProof','constraintReinforcement']);
+const bulkInsightIds=new Set(['logical','theorem','knowledge','proof','optimization','induction','equivalence']);
+export type BulkUpgradePreview={count:number;totalCost:number;limit:number};
+function bulkUpgradeRun(s:State,id:string,kind:'optimization'|'insight',limit:number,commit:boolean):BulkUpgradePreview{
+ const allowed=kind==='optimization'?bulkOptimizationIds:bulkInsightIds;
+ if(!s.proof.buyMaxUnlocked||!allowed.has(id)||!Number.isSafeInteger(limit)||limit<1)return {count:0,totalCost:0,limit};
+ const target=commit?s:structuredClone(s) as State;
+ const canBuy=kind==='optimization'?canBuySystemUpgrade:canBuyKnowledge;
+ const buy=kind==='optimization'?buySystemUpgrade:buyKnowledge;
+ const cost=kind==='optimization'?systemUpgradeCost:knowledgeCost;
+ const optimizationCurrency=systemUpgrades.find(x=>x.id===id)?.currency;
+ const currency=kind==='optimization'?()=>optimizationCurrency==='K'?target.proof.knowledge:optimizationCurrency==='I'?target.proof.insight:target.proofs:()=>target.proof.insight;
+ let count=0,totalCost=0;
+ while(count<Math.min(limit,BULK_UPGRADE_LIMIT)&&canBuy(target,id)){
+  if(kind==='optimization'&&id==='capacity'&&systemLevel(target,id)>=199)break;
+  const nextCost=cost(target,id),before=currency();
+  // Avoid repeated purchases when floating-point subtraction cannot represent the cost.
+  if(!Number.isFinite(nextCost)||nextCost<=0||before-nextCost>=before)break;
+  if(!buy(target,id))break;
+  const after=currency();
+  if(!(after<before))break;
+  count++;totalCost+=nextCost;
+ }
+ return {count,totalCost,limit:Math.min(limit,BULK_UPGRADE_LIMIT)};
+}
+export function previewBuyMaxUpgrade(s:State,id:string,kind:'optimization'|'insight'='optimization',limit=BULK_UPGRADE_LIMIT){return bulkUpgradeRun(s,id,kind,limit,false);}
+export function buyMaxUpgrade(s:State,id:string,kind:'optimization'|'insight'='optimization',limit=BULK_UPGRADE_LIMIT){return bulkUpgradeRun(s,id,kind,limit,true);}
 export const configurationNames:Record<string,string>={expanded:'Expanded Form',grouped:'Grouped Form',factored:'Factored Form',power:'Power Form',square:'Square Form',difference:'Difference Form'};
 export const configurationExamples:Record<string,string>={expanded:'x² + 2x + 1',grouped:'(x² + 2x) + 1',factored:'x(x + 2) + 1',power:'(x + 1)²',square:'(x + 1)² = x² + 2x + 1',difference:'(x + 1)² − 1 = x(x + 2)'};
 export function configurationMasteryCost(s:State,id=s.proof.equivalence.active){const level=s.proof.equivalence.mastery[id]??0;return clamp(1e5*3**level);}
